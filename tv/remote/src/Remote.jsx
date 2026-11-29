@@ -47,7 +47,7 @@ function WhoSwitch({ people, who, setWho }) {
   );
 }
 
-export function TopBar({ people, tvName, who, setWho, tv, appInfo, reach, sleepLeft, onPower, onMore }) {
+export function TopBar({ people, tvName, who, setWho, tv, appInfo, reach, sleepLeft, onPower, onMore, onCloseApp }) {
   const status = reach === false ? t('not_connected')
     : !tv ? t('connecting')
       : !tv.tv_connected ? t('tv_not_connected')
@@ -70,6 +70,11 @@ export function TopBar({ people, tvName, who, setWho, tv, appInfo, reach, sleepL
         <b>{tvName || t('tv')}</b>
         <span>{parts.length ? parts.reduce((acc, p, i) => (i ? [...acc, ' · ', p] : [p]), []) : status}</span>
       </div>
+      {onCloseApp && isApp && tv?.app && tv.app.id !== 'home' && (
+        // Close app: Android TV has no recent apps screen, so this is how an open app gives its memory back
+        <button className="round glass close-app" aria-label={`${t('close')} ${appInfo?.name || tv.app.name || ''}`.trim()}
+          onClick={() => { tick(); onCloseApp(); }}><Ic.Close /></button>
+      )}
       <button className="round glass" aria-label={t('more_controls')} onClick={() => { tick(); onMore(); }}><Ic.More /></button>
       <button className={`round glass power ${tv?.power === 'on' ? 'is-on' : ''}`} aria-label={tv?.power === 'on' ? t('turn_off') : t('turn_on')}
         onClick={() => { tick(); onPower(); }}><Ic.Power /></button>

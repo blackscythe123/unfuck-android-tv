@@ -441,6 +441,55 @@ object Adb {
         }
     }
 
+    // KeyPump (KeyPumpRules.kt): one app_process started once, so a press does not start a Java process.
+    @Volatile private var pump: Pair<AdbStream, OutputStream>? = null
+    @Volatile private var pumpFailedAt = 0L
+    private val pumpLock = Any()
+
+    /** Sends one press to KeyPump, starting it if needed. False: use `input keyevent` instead. */
+    fun pumpKey(line: String): Boolean {
+        if (!connected) return false
+        if (System.currentTimeMillis() - pumpFailedAt < 60_000) return false
+        for (attempt in 0..1) {
+            try {
+                val p = pump ?: synchronized(pumpLock) { pump ?: openPump() } ?: break
+                p.second.write((line + "\n").toByteArray())
+                p.second.flush()
+                return true
+            } catch (e: Exception) {
+                runCatching { pump?.first?.close() }
+                pump = null
+            }
+        }
+        pumpFailedAt = System.currentTimeMillis()
+        return false
+    }
+
+    private fun openPump(): Pair<AdbStream, OutputStream>? {
+        val cmd = KeyPumpRules.launch(ctx.packageCodePath) ?: return null
+        execLock.lock()
+        val s = try { mgr.openStream("shell:") } finally { execLock.unlock() }
+        val out = s.openOutputStream()
+        val ready = CountDownLatch(1)
+        io.execute {
+            runCatching {
+                s.openInputStream().bufferedReader().use { r ->
+                    while (true) { val l = r.readLine() ?: break; if (l.contains(KeyPumpRules.READY)) ready.countDown() }
+                }
+            }
+            if (pump?.first === s) { pump = null; pumpFailedAt = System.currentTimeMillis() }
+        }
+        out.write((cmd + "\n").toByteArray()); out.flush()
+        if (!ready.await(8, TimeUnit.SECONDS)) {
+            android.util.Log.w("couchtv.adb", "KeyPump did not start: keys stay on input keyevent")
+            runCatching { s.close() }
+            pumpFailedAt = System.currentTimeMillis()
+            return null
+        }
+        android.util.Log.i("couchtv.adb", "KeyPump ready")
+        return (s to out).also { pump = it }
+    }
+
     private fun openKeyShell(): Pair<AdbStream, OutputStream> {
         execLock.lock()
         val s = try { mgr.openStream("shell:") } finally { execLock.unlock() }

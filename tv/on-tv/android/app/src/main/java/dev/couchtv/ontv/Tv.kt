@@ -47,9 +47,26 @@ object Tv {
         // media keys always go Android's own way to the session that is playing (no ADB needed, and
         // the ADB key shell was seen holding a key back until the next one on an Android 14 emulator)
         if (code in MEDIA_CODES) { mediaLocal(code); return code }
+        // Home from the phone on a TV whose Home key the watch catches: straight to Couch TV, as the remote's Home does
+        if (code == "KEYCODE_HOME" && !hold && HomeKeyRules.catchesHomeKey(Build.MANUFACTURER, FireHome.defaultHome, App.homeEnabled(ctx))) {
+            App.openHome(); return code
+        }
         needAdb("Pressing keys")
+        val n = android.view.KeyEvent.keyCodeFromString(code)
+        if (n > 0 && Adb.pumpKey(KeyPumpRules.line(n, hold))) return code
         Adb.quick(if (hold) "input keyevent --longpress $code" else "input keyevent $code")
         return code
+    }
+
+    /** Close app (POST /api/quit-app): force-stops [requested], or the app on screen, then shows the home. */
+    fun closeApp(requested: String?): Pair<String, String> {
+        needAdb("Closing apps")
+        val pkg = CloseAppRules.pick(requested, frontPackage()) ?: throw ApiError(409, "No app is open on the TV.")
+        val name = runCatching { ctx.packageManager.getApplicationInfo(pkg, 0).loadLabel(ctx.packageManager).toString() }.getOrNull() ?: pkg
+        val cmd = CloseAppRules.command(pkg, ctx.packageName) ?: throw ApiError(403, "$name is part of how the TV works, so it stays.")
+        Adb.shell(cmd, 15_000)
+        if (App.homeEnabled(ctx)) App.openHome() else startHome()
+        return pkg to name
     }
 
     fun text(s: String) {

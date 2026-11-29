@@ -109,6 +109,8 @@ export const api = {
   key: (key, hold = false) => call('POST', '/api/key', hold ? { key, hold: true } : { key }),
   text: (text) => call('POST', '/api/text', { text }),
   launch: (app) => call('POST', '/api/launch', { app }),
+  // Close app: the app on screen, or the one named (bridge/API.md, /api/quit-app); the TV then shows its home
+  quitApp: (app, pkg) => call('POST', '/api/quit-app', { ...(app ? { app } : {}), ...(pkg ? { package: pkg } : {}) }, 20000),
   pointer: (d) => call('POST', '/api/pointer', d, 5000),
   play: (show, who) => call('POST', '/api/play', { ...show, who }, 60000),
   ask: (text, who) => call('POST', '/api/ask', { text, who }, 90000),

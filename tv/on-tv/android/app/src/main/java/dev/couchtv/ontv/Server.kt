@@ -164,6 +164,12 @@ class Server(private val ctx: Context, port: Int) : NanoWSD(port) {
                 Tv.key(key, b.optBoolean("hold"))
                 json(200, ok().put("key", key))
             }
+            "POST /api/quit-app" -> {
+                val b = body(s)
+                val (pkg, name) = Tv.closeApp(b.optString("package").ifEmpty { null })
+                json(200, ok().put("quit", name).put("package", pkg).put("note", "Closed $name.")
+                    .put("note_key", "note_app_quit").put("note_vars", JSONObject().put("name", name)))
+            }
             "POST /api/text" -> {
                 val t = body(s).optString("text").ifEmpty { throw ApiError(400, "text is required") }
                 // no ADB (a phone only install): the couch-tv home's own typing box takes the words
