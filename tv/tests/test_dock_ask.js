@@ -12,7 +12,7 @@ function pull(name) {
   return source.slice(start, source.indexOf('\n  }\n', start) + 4);
 }
 
-function tv({ dock = ['smarttube', 'vlc', 'netmirror', 'store', 'tv'], more = ['browser', 'timers'], DOCK_APPS = 10, seen = null } = {}) {
+function tv({ dock = ['smarttube', 'vlc', 'plex', 'store', 'tv'], more = ['browser', 'timers'], DOCK_APPS = 10, seen = null } = {}) {
   const store = { 'tvhome.apps.seen': seen || dock.concat(more) };
   const ctx = {
     NIGHT: true, DOCK_APPS, SETTINGS_PKG: 'gear', zone: 'grid', askKind: 'upd', ai: 0,
@@ -43,7 +43,7 @@ const inDock = (c) => c.data.order.packages.slice(0, c.data.order.line);
   // Yes: at the end of the dock, saved
   const saves = c.saves;
   c.dockAnswer(true);
-  assert.deepStrictEqual(inDock(c), ['smarttube', 'vlc', 'netmirror', 'store', 'tv', 'crunchyroll']);
+  assert.deepStrictEqual(inDock(c), ['smarttube', 'vlc', 'plex', 'store', 'tv', 'crunchyroll']);
   assert(c.saves > saves, 'the new order is saved');
   assert.deepStrictEqual(c.store['tvhome.dock.ask'], [], 'nothing left to ask');
 }
@@ -53,7 +53,7 @@ const inDock = (c) => c.data.order.packages.slice(0, c.data.order.line);
   const c = tv();
   c.install('crunchyroll');
   c.dockAnswer(false);
-  assert.deepStrictEqual(inDock(c), ['smarttube', 'vlc', 'netmirror', 'store', 'tv']);
+  assert.deepStrictEqual(inDock(c), ['smarttube', 'vlc', 'plex', 'store', 'tv']);
   assert(c.data.order.packages.indexOf('crunchyroll') >= c.data.order.line, 'behind More apps');
   c.zone = 'grid'; c.asked = 0;
   c.detectNew(); c.dockAsk();
