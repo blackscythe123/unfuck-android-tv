@@ -76,8 +76,8 @@ Both are signed with a development key, so Android asks to allow installing them
 - **Subtitles (CC)** sends Android's captions key. Apps that listen to it switch subtitles; SmartTube does not
   (tested), so use SmartTube's own subtitles button there.
 - **The show card's picture** is the show's poster, else the picture the player app gives Android (a YouTube
-  video's thumbnail in SmartTube), and Livemote's background takes its colours from it. An app that gives Android no
-  picture for a video (SmartTube sometimes does not, after autoplay) shows its icon instead.
+  video's thumbnail in SmartTube), and Livemote's background takes its colours from it. A YouTube app that gives only
+  the video's id gets YouTube's own thumbnail and title. An app that gives neither shows its icon.
 
 ## Build
 
