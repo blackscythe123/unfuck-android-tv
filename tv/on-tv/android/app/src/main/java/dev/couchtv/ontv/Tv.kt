@@ -294,7 +294,12 @@ object Tv {
     // which needs no ADB and no permission.
     private val MEDIA_CODES = mapOf("KEYCODE_MEDIA_PLAY_PAUSE" to android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
         "KEYCODE_MEDIA_PLAY" to android.view.KeyEvent.KEYCODE_MEDIA_PLAY, "KEYCODE_MEDIA_PAUSE" to android.view.KeyEvent.KEYCODE_MEDIA_PAUSE,
-        "KEYCODE_MEDIA_NEXT" to android.view.KeyEvent.KEYCODE_MEDIA_NEXT, "KEYCODE_MEDIA_PREVIOUS" to android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        "KEYCODE_MEDIA_NEXT" to android.view.KeyEvent.KEYCODE_MEDIA_NEXT, "KEYCODE_MEDIA_PREVIOUS" to android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+        // rewind / fast forward (the phone's ±10 s and held previous/next) go to the playing app's media session too,
+        // the channel every player listens on (headphones, TV remotes). As a pressed key, apps may ignore them: SmartTube
+        // did on a Sony (30 Nov 2026), and seeked about 15 s a press once they came this way.
+        "KEYCODE_MEDIA_REWIND" to android.view.KeyEvent.KEYCODE_MEDIA_REWIND, "KEYCODE_MEDIA_FAST_FORWARD" to android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+        "KEYCODE_MEDIA_STOP" to android.view.KeyEvent.KEYCODE_MEDIA_STOP)
     private fun mediaLocal(code: String) {
         val k = MEDIA_CODES[code] ?: return
         audio.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, k))
