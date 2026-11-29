@@ -1,3 +1,4 @@
+import { liveTyper } from './liveType.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { api, subscribeNow, setTvId } from './api.js';
@@ -344,6 +345,9 @@ export default function App() {
   const openAsk = () => { tick(); flushSync(() => setSheet('ask')); askInput.current?.focus({ preventScroll: true }); };
   const openType = () => { tick(); flushSync(() => setSheet('type')); typeInput.current?.focus({ preventScroll: true }); };
   const sendText = (text) => run(api.text(text), t('sent_to_tv'));
+  // live typing: each change goes to the TV as it is typed, one step after another (liveType.js)
+  const live = useMemo(() => liveTyper({ key: (k) => run(api.key(k)), text: (s) => run(api.text(s)) }), [run]);
+  const typeEnter = () => live.done().then(() => run(api.key('KEYCODE_ENTER'))).finally(() => live.reset());
   // Send a design (designSend.js): the words to show (sent, sent but the home is not open, or failed)
   const sendDesign = async (code) => {
     try { const r = await api.sendDesign(code); tick(); return { ok: true, words: sentWords(r) }; }
@@ -475,7 +479,7 @@ export default function App() {
         </div>
       )}
       <AskSheet ref={askInput} open={sheet === 'ask'} onClose={() => setSheet(null)} who={who} recs={recs} onAsk={onAsk} onDone={(reply) => say(reply)} />
-      <TypeSheet ref={typeInput} open={sheet === 'type'} onClose={() => setSheet(null)} onText={sendText} />
+      <TypeSheet ref={typeInput} open={sheet === 'type'} onClose={() => setSheet(null)} onLive={live} onEnter={typeEnter} />
       <MoreSheet ref={moreSheet} open={sheet === 'more'} tvs={tvs} tvId={tvId || defaultTv} onTv={(id) => { tick(); chooseTv(id); }}
         canMove={!offState && ['playing', 'paused', 'buffering'].includes(tv?.playing?.state) && Boolean(tv?.playing?.title)} onMove={onMove}
         picture={tv?.picture} pictureInfo={pictureInfo} onPicture={onPicture} onClose={() => setSheet(null)} sleepEnds={sleepEnds} sleepError={sleepError} onSleep={onSleep}

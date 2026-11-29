@@ -390,16 +390,18 @@ export function PeopleSheet({ open, onClose, onSaved }) {
 
 // Same Type on the TV form as More, focused from the main controls so iOS can raise the keyboard
 // inside the tap (#216). Always mounted; App opens the sheet then focuses the input synchronously.
-export const TypeSheet = forwardRef(function TypeSheet({ open, onClose, onText }, inputRef) {
+// Type on the TV: what you type shows in the TV's search box as you type (liveType.js); the send button (or
+// Enter on the phone's keyboard) presses Enter on the TV, and the phone's box starts again empty.
+export const TypeSheet = forwardRef(function TypeSheet({ open, onClose, onLive, onEnter }, inputRef) {
   const [typed, setTyped] = useState('');
-  useEffect(() => { if (open) setTyped(''); }, [open]);
+  useEffect(() => { if (open) { setTyped(''); onLive.reset?.(); } }, [open]);
   return (
     <Sheet open={open} onClose={onClose} title={t('type_on_tv')} className="type-sheet">
-      <form className="ask-field glass" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { tick(); onText(typed.trim()); setTyped(''); } }}>
-        <input ref={inputRef} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t('type_placeholder')}
-          enterKeyHint="send" aria-label="Text to type on the TV" autoComplete="off" autoCorrect="on" />
-        <button type="submit" className="round solid small" aria-label={t('send_to_tv')} disabled={!typed.trim()}
-          onPointerDown={(e) => e.preventDefault()}><Ic.Send size={18} /></button>
+      <form className="ask-field glass" onSubmit={(e) => { e.preventDefault(); tick(); onEnter(); setTyped(''); }}>
+        <input ref={inputRef} value={typed} onChange={(e) => { setTyped(e.target.value); onLive(e.target.value); }} placeholder={t('type_placeholder')}
+          enterKeyHint="search" aria-label="Text to type on the TV" autoComplete="off" autoCorrect="off" autoCapitalize="off" />
+        <button type="submit" className="round solid small" aria-label="Enter"
+          onPointerDown={(e) => e.preventDefault()}><Ic.Enter size={20} /></button>
       </form>
       <p className="note">{t('type_note')}</p>
     </Sheet>

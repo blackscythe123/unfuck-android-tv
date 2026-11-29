@@ -88,6 +88,8 @@ object Tv {
 
     fun text(s: String) {
         needAdb("Typing")
+        // live typing from the phone: the KeyPump types it in a few ms; `input text` below takes about a second here
+        KeyPumpRules.textLine(s)?.let { if (Adb.pumpKey(it)) return }
         // `input text` takes %s for a space; quote everything else for the shell.
         val arg = s.replace("%", "\\%").replace(" ", "%s").replace("'", "'\\''")
         Adb.shell("input text '$arg'", 10_000)

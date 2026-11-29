@@ -85,6 +85,8 @@ jobs:
         run: |
           node tests/test_dock_ask.js
           node tests/test_running_apps.js
+          node tests/test_live_typing.mjs
+
       - name: Unit test failures (only when the tests fail)
         if: failure()
         run: |
