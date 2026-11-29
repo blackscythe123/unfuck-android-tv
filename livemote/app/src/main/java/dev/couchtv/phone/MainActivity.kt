@@ -460,11 +460,12 @@ class MainActivity : Activity(), TvLink.Listener {
         }
         transport?.visibility = if (expanded && p != null) View.VISIBLE else View.GONE
         // the show's poster; without one (YouTube in SmartTube), the app's own icon, as the web remote does
-        val poster = p?.optString("poster")?.takeIf { it.startsWith("http") }
-        val pkg = app?.optString("package")?.takeIf { it.isNotEmpty() }
-        val art = poster ?: pkg?.let { "${tvUrl.trimEnd('/')}/api/appicon/$it" }
-        val token = if (poster == null) store.get(tvUrl)?.token else null
-        backdrop.show(art, token, icon = poster == null)
+        // the poster, else the video's own picture from the TV, else the app's icon (RemoteRules.art); the
+        // backdrop blurs a picture, so its colours follow what is playing, and glows in an icon's colour
+        val pick = RemoteRules.art(tvUrl, p?.optString("poster"), p?.optString("art"), app?.optString("package"))
+        val art = pick?.url
+        val token = if (pick?.needsKey == true) store.get(tvUrl)?.token else null
+        backdrop.show(art, token, icon = pick?.isIcon == true)
         if (art != artUrl) {
             artUrl = art
             nowArt?.setImageDrawable(null)

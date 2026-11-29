@@ -60,6 +60,22 @@ object RemoteRules {
     fun transportKey(forward: Boolean, held: Boolean): String =
         if (held) (if (forward) "fast_forward" else "rewind") else (if (forward) "next" else "previous")
 
+    // ------------------------------------------------------------ the picture of what is playing
+    /**
+     * What the show card and the backdrop show: the show's poster (a web address), else the player's own picture
+     * from the TV ("art", e.g. a YouTube video's thumbnail in SmartTube, 30 Nov 2026), else the app's icon. The
+     * last two come from the TV and need this phone's key.
+     */
+    data class Art(val url: String, val needsKey: Boolean, val isIcon: Boolean)
+
+    fun art(tvUrl: String, poster: String?, own: String?, pkg: String?): Art? {
+        val base = tvUrl.trimEnd('/')
+        poster?.takeIf { it.startsWith("http") }?.let { return Art(it, false, false) }
+        own?.takeIf { it.startsWith("/api/now/art") }?.let { return Art(base + it, true, false) }
+        pkg?.takeIf { it.isNotEmpty() }?.let { return Art("$base/api/appicon/$it", true, true) }
+        return null
+    }
+
     // ------------------------------------------------------------ the backdrop with no artwork
 
     /**

@@ -110,6 +110,12 @@ class Server(private val ctx: Context, port: Int) : NanoWSD(port) {
             val png = AppIcon.png(ctx, path.removePrefix("/api/appicon/")) ?: return json(404, err("no such app"))
             return newFixedLengthResponse(Response.Status.OK, "image/png", java.io.ByteArrayInputStream(png), png.size.toLong()).apply { addHeader("Cache-Control", "private, max-age=86400") }
         }
+        // the picture of what is playing (MediaArt), with the phone's key
+        if (m == Method.GET && path == "/api/now/art") {
+            if (!authed(s)) return json(401, err("pair this phone first"))
+            val jpg = MediaArt.jpeg() ?: return json(404, err("no picture"))
+            return newFixedLengthResponse(Response.Status.OK, "image/jpeg", java.io.ByteArrayInputStream(jpg), jpg.size.toLong()).apply { addHeader("Cache-Control", "private, max-age=3600") }
+        }
         // Always read the body first: an unread body would be taken as the start of the next request
         // on a kept-alive connection (seen in testing after a 401).
         bodies[s] = readBody(s)

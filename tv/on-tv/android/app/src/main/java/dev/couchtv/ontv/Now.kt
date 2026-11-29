@@ -170,6 +170,8 @@ object Now {
             .put("episode", if (sameAsPlayed) item!!.opt("episode") else JSONObject.NULL)
             .put("service", Apps.BY_PACKAGE[pkg]?.id ?: JSONObject.NULL)
             .put("poster", poster ?: JSONObject.NULL).put("backdrop", backdrop ?: JSONObject.NULL)
+            // the player's own picture (a video's thumbnail), for phones; Keep watching keeps using the poster
+            .put("art", runCatching { MediaArt.path(App.instance, pkg) }.getOrNull() ?: JSONObject.NULL)
             .put("state", state).put("position_ms", pos ?: JSONObject.NULL).put("updated", iso())
             .put("duration_ms", JSONObject.NULL).put("duration_source", JSONObject.NULL)
             .put("source", source).put("started", item?.opt("started") ?: JSONObject.NULL)

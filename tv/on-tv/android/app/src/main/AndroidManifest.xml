@@ -81,6 +81,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Lets Couch TV read the artwork of what is playing (MediaArt); it reads no notification. Switched on over
+             Couch TV's own ADB link (cmd notification allow_listener). -->
+        <service
+            android:name=".MediaListener"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- "Allow <phone> to control this TV?" (PhoneAllow): pairing a phone with one press at the TV. -->
         <activity
             android:name=".AllowActivity"

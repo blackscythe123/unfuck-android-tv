@@ -59,4 +59,14 @@ class RemoteRulesTest {
         assertEquals(red, RemoteRules.mainColour(IntArray(50) { red } + IntArray(50) { white } + IntArray(20) { clear }))
         assertEquals((0xff shl 24) or (0x2a shl 16) or (0x2a shl 8) or 0x30, RemoteRules.mainColour(IntArray(10) { white }))
     }
+
+    @Test fun aVideoWithNoPosterShowsItsOwnPictureNotTheAppIcon() {
+        val tv = "http://192.168.0.20:5400/"
+        assertEquals(RemoteRules.Art("http://192.168.0.20:5400/api/now/art?v=ab", true, false),
+            RemoteRules.art(tv, null, "/api/now/art?v=ab", "org.smarttube.stable"))
+        assertEquals(RemoteRules.Art("https://img/p.jpg", false, false), RemoteRules.art(tv, "https://img/p.jpg", "/api/now/art?v=ab", "x"))
+        assertEquals(RemoteRules.Art("http://192.168.0.20:5400/api/appicon/org.smarttube.stable", true, true),
+            RemoteRules.art(tv, "null", "null", "org.smarttube.stable"))
+        assertEquals(null, RemoteRules.art(tv, null, "https://elsewhere/x.jpg", null))
+    }
 }

@@ -55,6 +55,9 @@ Both are signed with a development key, so Android asks to allow installing them
 - **"Allow on the TV" pairing:** a phone asks, the TV shows Allow / Don't allow, one OK press pairs it
   (`/api/pair/ask`, `AllowRules`, `AllowActivity`).
 - **Found by name on the Wi-Fi:** the TV announces itself as `_couchtv._tcp` (`Announce`).
+- **The picture of what is playing** from the player's own media session (`MediaArt`, `GET /api/now/art`), for
+  any player app that gives Android one; Couch TV switches on an empty notification listener for it and reads no
+  notification.
 - **Live typing** from the phone (letters and deletes as you type) and an Enter key; real app names for apps
   couch-tv does not know (SmartTube, not "Stable").
 
@@ -72,8 +75,9 @@ Both are signed with a development key, so Android asks to allow installing them
 
 - **Subtitles (CC)** sends Android's captions key. Apps that listen to it switch subtitles; SmartTube does not
   (tested), so use SmartTube's own subtitles button there.
-- **The show card's picture** comes from the TV's show finder. For a YouTube video in SmartTube it shows the app's
-  icon instead of the video's thumbnail.
+- **The show card's picture** is the show's poster, else the picture the player app gives Android (a YouTube
+  video's thumbnail in SmartTube), and Livemote's background takes its colours from it. An app that gives Android no
+  picture for a video (SmartTube sometimes does not, after autoplay) shows its icon instead.
 
 ## Build
 
