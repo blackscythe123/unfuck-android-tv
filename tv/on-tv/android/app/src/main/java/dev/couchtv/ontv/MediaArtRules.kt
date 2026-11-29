@@ -14,6 +14,28 @@ object MediaArtRules {
         s.isNotEmpty() && s.substringBefore("://", "").lowercase() in SCHEMES
     }?.trim()
 
+    /**
+     * A YouTube app that leaves the title and picture empty and gives only the video's id as MEDIA_ID (SmartTube,
+     * 30 Nov 2026: MEDIA_ID=<11 characters>, everything else blank). Only for apps that play YouTube, so another
+     * app's id is never taken for a video.
+     */
+    fun youTubeId(pkg: String, mediaId: String?): String? {
+        val p = pkg.lowercase()
+        val tube = p.startsWith("com.google.android.youtube") || "smarttube" in p || "newpipe" in p || p.startsWith("com.liskovsoft") || p == "com.teamsmart.videomanager.tv"
+        val id = mediaId?.trim() ?: return null
+        return id.takeIf { tube && Regex("^[A-Za-z0-9_-]{11}$").matches(it) }
+    }
+
+    /** YouTube's own thumbnail for a video (4:3 with black bars, which bars() cuts off). */
+    fun youTubeThumb(id: String) = "https://i.ytimg.com/vi/$id/hqdefault.jpg"
+
+    /** YouTube's public oEmbed answer for a video: its title, with no key and no account. */
+    fun youTubeInfo(id: String) = "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D$id"
+
+    /** The title in an oEmbed answer, or null. */
+    fun titleFromInfo(json: String?): String? = runCatching { org.json.JSONObject(json ?: return null).optString("title") }
+        .getOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.take(200)
+
     /** One key per picture, so the phone only fetches a new one when the picture changes. */
     fun key(pkg: String, title: String?, uri: String?, bitmapSize: Int?): String =
         Integer.toHexString("$pkg|${title.orEmpty()}|${uri.orEmpty()}|${bitmapSize ?: 0}".hashCode())

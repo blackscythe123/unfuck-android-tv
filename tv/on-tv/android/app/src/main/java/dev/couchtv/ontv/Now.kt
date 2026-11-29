@@ -158,6 +158,7 @@ object Now {
         val item = playedItem?.takeIf { it.optString("package") == pkg }
         // "PrimeVideo" while a film plays (a Sony, issue #23) is no title: try the queue's title
         var title = s.title?.takeIf { !Tv.genericTitle(it, pkg) } ?: s.queueTitle?.takeIf { !Tv.genericTitle(it, pkg) }
+            ?: MediaArt.title(pkg)   // a YouTube app that gave only the video's id (MediaArt.lookUpTitle)
         val ownSubtitle = if (title != null && title == s.title) s.subtitle else null
         var source = "tv"
         if (title == null && item != null) { title = item.optString("title"); source = "bridge" }

@@ -35,6 +35,30 @@ class MediaArtRulesTest {
         assertEquals(0 to 0, MediaArtRules.bars(List(5) { true }))   // a dark scene stays whole
     }
 
+    @Test fun aYouTubeAppThatGivesOnlyTheVideoIdStillGetsAPictureAndTitle() {
+        assertEquals("QQV-0OUGxGs", MediaArtRules.youTubeId("org.smarttube.stable", "QQV-0OUGxGs"))
+        assertEquals("QQV-0OUGxGs", MediaArtRules.youTubeId("com.google.android.youtube.tv", " QQV-0OUGxGs "))
+        assertNull(MediaArtRules.youTubeId("com.netflix.ninja", "QQV-0OUGxGs"))   // not a YouTube app
+        assertNull(MediaArtRules.youTubeId("org.smarttube.stable", "not-an-id"))
+        assertNull(MediaArtRules.youTubeId("org.smarttube.stable", null))
+        assertEquals("https://i.ytimg.com/vi/QQV-0OUGxGs/hqdefault.jpg", MediaArtRules.youTubeThumb("QQV-0OUGxGs"))
+        assertTrue(MediaArtRules.youTubeInfo("QQV-0OUGxGs").startsWith("https://www.youtube.com/oembed?"))
+    }
+
+    @Test fun theTitleComesFromYouTubesAnswer() {
+        assertEquals("A video", MediaArtRules.titleFromInfo("""{"title":" A video ","author_name":"x"}"""))
+        assertNull(MediaArtRules.titleFromInfo("""{"author_name":"x"}"""))
+        assertNull(MediaArtRules.titleFromInfo("<html>"))
+        assertNull(MediaArtRules.titleFromInfo(null))
+    }
+
+    // the TV's log names the fields a player gave, never their values (no video titles in logs)
+    @Test fun theArtLogNamesFieldsNotValues() {
+        val src = java.io.File("src/main/java/dev/couchtv/ontv/MediaArt.kt").readText()
+        assertTrue(src.contains("md.keySet().sorted().joinToString(\",\")"))
+        assertFalse(src.contains("md.getString(k)"))
+    }
+
     @Test fun theListenerIsKnownWhicheverWayAndroidWritesIt() {
         val p = "dev.couchtv.ontv"; val c = "dev.couchtv.ontv.MediaListener"
         assertTrue(MediaArtRules.listenerOn("a/b:dev.couchtv.ontv/dev.couchtv.ontv.MediaListener", p, c))

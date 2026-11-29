@@ -21,6 +21,7 @@ object MediaArt {
     @Volatile private var cacheJpeg: ByteArray? = null
     @Volatile private var loading: String? = null
     @Volatile private var askedAt = 0L
+    @Volatile private var lastKeys: String? = null
     private const val MAX_BYTES = 4 * 1024 * 1024
 
     private fun cls() = MediaListener::class.java.name
@@ -44,12 +45,21 @@ object MediaArt {
         val c = runCatching { msm.getActiveSessions(ComponentName(ctx, MediaListener::class.java)) }.getOrNull()
             ?.firstOrNull { it.packageName == pkg } ?: return null
         val md = c.metadata ?: return null
+        // which fields the player gave, once per change (an app with no picture, or one under another name)
+        val keys = md.keySet().sorted().joinToString(",")
+        if (keys != lastKeys) { lastKeys = keys; android.util.Log.i("couchtv.art", "$pkg metadata: $keys") }
         val bmp = md.getBitmap(MediaMetadata.METADATA_KEY_ART) ?: md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+        // a YouTube app that gives only the video's id (MediaArtRules.youTubeId): YouTube's own thumbnail and title
+        val ytId = MediaArtRules.youTubeId(pkg, md.getString(MediaMetadata.METADATA_KEY_MEDIA_ID))
         val uri = MediaArtRules.pickUri(listOf(md.getString(MediaMetadata.METADATA_KEY_ART_URI),
-            md.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI), md.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI)))
+            md.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI), md.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI),
+            ytId?.let { MediaArtRules.youTubeThumb(it) }))
+        val ownTitle = md.getString(MediaMetadata.METADATA_KEY_TITLE)?.takeIf { it.isNotBlank() }
+        nowPlaying = if (ytId != null) "$pkg|$ytId" else null
+        if (ownTitle == null && ytId != null) lookUpTitle(pkg, ytId)
         if (bmp == null && uri == null) return null
-        val title = md.getString(MediaMetadata.METADATA_KEY_TITLE) ?: md.description?.title?.toString()
+        val title = ownTitle ?: ytId
         val key = MediaArtRules.key(pkg, title, uri, bmp?.let { it.width * 100_003 + it.height })
         if (key == cacheKey && cacheJpeg != null) return MediaArtRules.path(key)
         if (bmp != null) { cacheJpeg = small(bmp); cacheKey = key; return MediaArtRules.path(key) }
@@ -66,6 +76,29 @@ object MediaArt {
     }
 
     fun jpeg(): ByteArray? = cacheJpeg
+
+    // ---- a title for a video whose app gives none (YouTube's oEmbed answer), one video at a time
+    @Volatile private var titleFor: Pair<String, String>? = null     // (pkg|id, title)
+    @Volatile private var titleLoading: String? = null
+
+    /** The title found for what [pkg] plays, when its app gave none (Now.readMedia), or null. */
+    fun title(pkg: String): String? = titleFor?.takeIf { it.first == nowPlaying && it.first.startsWith("$pkg|") }?.second
+    @Volatile private var nowPlaying: String? = null   // pkg|id of the video playing now, so an old title never shows
+
+    private fun lookUpTitle(pkg: String, id: String) {
+        val k = "$pkg|$id"
+        if (titleFor?.first == k || titleLoading == k) return
+        titleLoading = k
+        Thread {
+            val t = runCatching {
+                val con = URL(MediaArtRules.youTubeInfo(id)).openConnection() as HttpURLConnection
+                con.connectTimeout = 4000; con.readTimeout = 6000
+                try { con.inputStream.use { i -> readCapped(i)?.toString(Charsets.UTF_8) } } finally { con.disconnect() }
+            }.getOrNull().let { MediaArtRules.titleFromInfo(it) }
+            if (t != null) { titleFor = k to t; Now.push() }
+            titleLoading = null
+        }.start()
+    }
 
     private fun small(full: Bitmap): ByteArray {
         val b = trimmed(full)
