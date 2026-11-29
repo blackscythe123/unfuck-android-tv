@@ -1,9 +1,35 @@
+<p align="center">
+  <img src="docs/brand/hero.gif" alt="unfuck-android-tv: a clean, private Android TV home and Livemote, a live phone remote" width="880">
+</p>
+
 # unfuck-android-tv
 
-A clean, fast, private Android TV: a new home screen, the bloat and trackers gone, and **Livemote**, a native
-phone remote that is live the moment you tap.
+A clean, fast, private Android TV: a new home screen with no ads, the bloat and trackers gone, and **Livemote**, a
+native phone remote that is live the moment you tap.
 
-Built on [couch-tv](https://github.com/Seagey/couch-tv) (MIT), with these changes on top.
+Built on [couch-tv](https://github.com/Seagey/couch-tv) (MIT), with the changes below on top. Tested on a Sony
+Bravia (Android TV 9, 2 GB) and an Android phone.
+
+<p align="center">
+  <img src="docs/brand/shots/home-2.jpg" alt="The home in the fog scene" width="49%">
+  <img src="docs/brand/shots/home-1.jpg" alt="The home in the volcano scene" width="49%">
+  <img src="docs/brand/shots/home-4.jpg" alt="The home in the alpine lake scene" width="49%">
+  <img src="docs/brand/shots/home-3.jpg" alt="The home in the lake at dusk scene" width="49%">
+</p>
+<p align="center">
+  <img src="docs/brand/shots/livemote.png" alt="Livemote, the phone remote" width="260">
+</p>
+
+## Install
+
+From the [latest release](https://github.com/blackscythe123/unfuck-android-tv/releases/latest):
+
+- **`unfuck-android-tv-tv.apk`** goes on the TV (with ADB from a computer: `adb install`). It is couch-tv's on-TV
+  app with the Home button watch and every change below. Then follow couch-tv's
+  [on-TV setup](tv/on-tv/README.md).
+- **`livemote.apk`** goes on each phone. Open it, pick the TV, press Allow on the TV.
+
+Both are signed with a development key, so Android asks to allow installing them.
 
 ## What is in here
 
@@ -11,6 +37,7 @@ Built on [couch-tv](https://github.com/Seagey/couch-tv) (MIT), with these change
 | --- | --- |
 | `tv/` | couch-tv with the changes below: the on-TV app (`tv/on-tv/android`), the TV home page (`tv/tv-home/web`), the web phone remote (`tv/remote`), tests (`tv/tests`). |
 | `livemote/` | **Livemote**, the native Android phone remote (Kotlin, no WebView). |
+| `docs/brand/` | The social preview, the hero above and the screenshots. |
 
 ## Changes on top of couch-tv
 
@@ -41,12 +68,19 @@ Built on [couch-tv](https://github.com/Seagey/couch-tv) (MIT), with these change
   settings, turn off (hold).
 - One live WebSocket per TV with automatic reconnect; presses are never saved up while the TV is away.
 
+## Known limits
+
+- **Subtitles (CC)** sends Android's captions key. Apps that listen to it switch subtitles; SmartTube does not
+  (tested), so use SmartTube's own subtitles button there.
+- **The show card's picture** comes from the TV's show finder. For a YouTube video in SmartTube it shows the app's
+  icon instead of the video's thumbnail.
+
 ## Build
 
 Needs JDK 21 and the Android SDK (platform 34).
 
 ```sh
-# the TV app (couch-tv-ontv-watch.apk)
+# the TV app (with the Home watch)
 cd tv && (cd remote && npm ci && npm run build) && tv-home/android/gradlew -p on-tv/android assembleGithubWatch
 
 # Livemote

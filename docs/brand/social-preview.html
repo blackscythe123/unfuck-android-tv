@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>unfuck-android-tv social preview and hero</title>
+<!--
+  GitHub social preview (1280 x 640) and the animated README hero, one source (render.py from the
+  repo-social-preview skill). The TV shows the real home in its real scenes (screenshots from a Sony
+  Bravia, 30 Nov 2026), crossfading the way the home changes scene; the phone is Livemote's real remote.
+
+  Timeline (9,000 ms):
+    0-900       icon tile settles in
+    300-1400    name rises
+    1100-1800   tagline rises
+    1500-2300   the TV and the phone slide in
+    2300-8300   the scenes change on the TV (3 scenes, the third crossfading back to the first)
+    8300-8900   everything fades out, so frame 0 == frame DURATION
+-->
+<style>
+@font-face{font-family:Brand;font-weight:100 900;src:url("fonts/inter-latin-wght-normal.woff2") format("woff2")}
+/* One dark theme, like the product. Contrast on --paper: ink 17.9:1, muted 9.4:1, accent 7.2:1 (see README). */
+:root{--paper:#0E0E12;--ink:#F4F4F6;--muted:#B4B6C2;--accent:#FF7A52;--line:#2A2A33}
+*{box-sizing:border-box}
+html,body{margin:0;width:1280px;height:640px;overflow:hidden;background:var(--paper)}
+body{color:var(--ink);font-family:Brand,"Segoe UI",system-ui,sans-serif;font-weight:500;position:relative;-webkit-font-smoothing:antialiased}
+
+/* soft orange glow behind the TV: decoration, may reach the border */
+.glow{position:absolute;left:560px;top:-40px;width:820px;height:720px;
+  background:radial-gradient(closest-side,rgba(242,84,45,.20),rgba(242,84,45,0));pointer-events:none}
+
+.tile{position:absolute;left:92px;top:96px;width:92px;height:92px;border-radius:22px;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 14px -4px rgba(0,0,0,.6),0 22px 40px -14px rgba(242,84,45,.35)}
+.tile img{width:100%;height:100%;display:block}
+.name{position:absolute;left:90px;top:214px;font-size:54px;font-weight:800;letter-spacing:-0.035em;line-height:1}
+.tag{position:absolute;left:92px;top:292px;width:470px;font-size:29px;font-weight:600;letter-spacing:-0.015em;line-height:1.28}
+.tag em{font-style:normal;color:var(--accent)}
+.rule{position:absolute;left:92px;width:440px;top:470px;height:1px;background:var(--line)}
+.foot{position:absolute;left:92px;top:492px;font-size:19px;color:var(--muted);display:flex;gap:22px;white-space:nowrap}
+.foot b{color:var(--accent);font-weight:700}
+
+/* the TV: a thin bezel around the real home, the scenes stacked and crossfaded */
+.tv{position:absolute;left:592px;top:118px;width:592px;height:345px;border-radius:14px;background:#050507;padding:8px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.10),0 30px 60px -20px rgba(0,0,0,.8)}
+.tv .scr{position:relative;width:100%;height:100%;border-radius:7px;overflow:hidden;background:#000}
+.tv .scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.stand{position:absolute;left:838px;top:463px;width:100px;height:10px;border-radius:0 0 6px 6px;background:#1a1a20}
+
+/* the phone: Livemote's real remote */
+.phone{position:absolute;left:1022px;top:218px;width:168px;height:330px;border-radius:26px;background:#1C1C1C;padding:6px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.18),0 24px 50px -14px rgba(0,0,0,.9)}
+.phone .scr{width:100%;height:100%;border-radius:20px;overflow:hidden;background:#000}
+.phone img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+.press{position:absolute;left:1083px;top:333px;width:46px;height:46px;border-radius:50%;border:2px solid var(--accent);opacity:0}
+</style>
+</head>
+<body>
+<div class="glow" id="glow"></div>
+
+<div class="tile" id="tile" data-safe="icon"><img src="livemote-icon.svg" alt="Livemote"></div>
+<div class="name" id="name" data-safe="name">unfuck-android-tv</div>
+<div class="tag" id="tag" data-safe="tagline">A clean, private Android TV home, and <em>Livemote</em>, a phone remote that is live the moment you tap.</div>
+
+<div class="tv" id="tv" data-safe="tv"><div class="scr">
+  <img id="sc0" src="shots/home-2.jpg" alt="">
+  <img id="sc1" src="shots/home-1.jpg" alt="">
+  <img id="sc2" src="shots/home-4.jpg" alt="">
+</div></div>
+<div class="stand" id="stand"></div>
+<div class="phone" id="phone" data-safe="phone"><div class="scr"><img src="shots/livemote.png" alt=""></div></div>
+<div class="press" id="press"></div>
+
+<div class="rule" id="rule"></div>
+<div class="foot" id="foot" data-safe="footer"><span>No ads, no trackers</span><span><b>Android TV</b></span><span><b>Android phone</b></span><span>MIT</span></div>
+
+<script src="og-guides.js"></script>
+<script>
+const T = 9000; window.DURATION = T; window.STILL_T = 3600;
+const $ = id => document.getElementById(id);
+const ease = (x1, y1, x2, y2) => t => { if (t <= 0) return 0; if (t >= 1) return 1;
+  let lo = 0, hi = 1, u = t; for (let i = 0; i < 26; i++) { u = (lo + hi) / 2; const x = 3*(1-u)*(1-u)*u*x1 + 3*(1-u)*u*u*x2 + u*u*u; if (x < t) lo = u; else hi = u; }
+  return 3*(1-u)*(1-u)*u*y1 + 3*(1-u)*u*u*y2 + u*u*u; };
+const STD = ease(.4, 0, .2, 1), DECEL = ease(.05, .7, .1, 1), ACCEL = ease(.3, 0, .8, .15);
+const clamp = x => Math.max(0, Math.min(1, x));
+const span = (t, a, b) => clamp((t - a) / (b - a));
+function rise(el, t, a, b, dy = 12, keep = 1) { const p = DECEL(span(t, a, b));
+  el.style.opacity = (p * keep).toFixed(3); el.style.transform = `translateY(${(dy * (1 - p)).toFixed(2)}px)`; }
+
+// scene changes: scene 0 until 4200, crossfade to 1 (4200-5000), to 2 (6600-7400); the outro fades all
+const FADES = [[4200, 5000], [6600, 7400]];
+function render(t) {
+  t = ((t % T) + T) % T;
+  const ph = 2 * Math.PI * t / T;
+  const keep = 1 - ACCEL(span(t, 8300, 8900));
+  $('glow').style.opacity = '0.9';   // held: a moving glow changes every pixel and bloats the GIF
+  const tile = DECEL(span(t, 0, 900));
+  $('tile').style.opacity = (tile * keep).toFixed(3);
+  $('tile').style.transform = `translateY(${(14 * (1 - tile)).toFixed(2)}px) scale(${(0.94 + 0.06 * tile).toFixed(3)})`;
+  rise($('name'), t, 300, 1400, 16, keep);
+  rise($('tag'), t, 1100, 1800, 12, keep);
+  rise($('tv'), t, 1500, 2300, 18, keep);
+  rise($('stand'), t, 1500, 2300, 18, keep);
+  rise($('phone'), t, 1800, 2600, 20, keep);
+  $('sc1').style.opacity = STD(span(t, FADES[0][0], FADES[0][1])).toFixed(3);
+  $('sc2').style.opacity = STD(span(t, FADES[1][0], FADES[1][1])).toFixed(3);
+  // a press on the phone just before each change: the remote driving the TV
+  let pr = 0;
+  for (const [a] of FADES) { const p = span(t, a - 500, a + 100); if (p > 0 && p < 1) pr = p; }
+  $('press').style.opacity = (pr ? (1 - pr) * 0.9 : 0).toFixed(3);
+  $('press').style.transform = `scale(${(0.6 + 0.6 * DECEL(pr)).toFixed(3)})`;
+  rise($('foot'), t, 1700, 2400, 8, keep);   // in with the rest, so frame 0 == frame DURATION
+  rise($('rule'), t, 1700, 2400, 0, keep);
+}
+window.render = render;
+
+const q = new URLSearchParams(location.search);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.fonts.ready.then(() => { window.READY = true;
+  if (q.has('still') || reduce) render(window.STILL_T);
+  else if (q.has('t')) render(+q.get('t'));
+  else { const t0 = performance.now(); const loop = now => { render(now - t0); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+});
+render(q.has('t') ? +q.get('t') : (q.has('still') || reduce) ? window.STILL_T : 0);
+</script>
+</body>
+</html>
