@@ -1,6 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Livemote icon (option A, 30 Nov 2026): a remote with a live signal over it. Everything sits inside the
+     adaptive icon's 66 dp safe circle, so no launcher mask cuts it (docs/brand/icon-options.html). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M42,30h24a6,6 0,0 1,6 6v36a6,6 0,0 1,-6 6h-24a6,6 0,0 1,-6 -6v-36a6,6 0,0 1,6 -6z"/>
-    <path android:fillColor="#F2542D" android:pathData="M54,42m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0"/>
-    <path android:fillColor="#F2542D" android:pathData="M47,58h14v4h-14z M47,66h14v4h-14z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M54,40a13,13 0,0 1,13 13v20a13,13 0,0 1,-26 0v-20a13,13 0,0 1,13 -13z"/>
+    <path android:fillColor="#F2542D" android:pathData="M54,53m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0"/>
+    <path android:fillColor="#1B1B1F" android:pathData="M54,69m-2.6,0a2.6,2.6 0,1 1,5.2 0a2.6,2.6 0,1 1,-5.2 0 M54,77m-2.6,0a2.6,2.6 0,1 1,5.2 0a2.6,2.6 0,1 1,-5.2 0"/>
+    <path android:strokeColor="#F2542D" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M44,33a14,14 0,0 1,20 0"/>
+    <path android:strokeColor="#F2542D" android:strokeWidth="4" android:strokeLineCap="round" android:strokeAlpha="0.55" android:pathData="M38,27a22,22 0,0 1,32 0"/>
 </vector>
