@@ -139,10 +139,21 @@ class HomeAskTest {
         // home, and the request is posted (waits), never sent straight from the button
         val src = File("src/main/java/dev/couchtv/ontv/SetupActivity.kt").readText()
         val result = src.substringAfter("override fun onActivityResult").substringBefore("override fun ")
-        assertTrue(result.contains("val held = HomeRole.held(this)") && result.contains("HomeAsk.keepAliasOn(held)"))
+        assertTrue(result.contains("val held = HomeRole.held(this)") && result.contains("HomeAsk.keepAliasOn(held, watchKeepsHome())"))
         assertTrue(result.contains("App.setHomeEnabled(this, false)"))
         val press = src.substringAfter("private fun turnHomeOn()").substringBefore("override fun onResume()")
         assertFalse("the button never asks Android straight away", press.contains("HomeRole.request("))
         assertTrue(press.contains("main.post(ask)"))
+    }
+
+    // Sony Bravia, Android TV 9 (29 Nov 2026): Android never names Couch TV the default home there, and the setup screen
+    // switched Use as home screen off again each time it came back, so Home opened Google's home. The watch decides there.
+    @Test fun aWatchThatCatchesHomeKeepsTheHomeOn() {
+        assertTrue(HomeAsk.keepAliasOn(heldNow = false, watchCatches = true))
+        assertFalse(HomeAsk.keepAliasOn(heldNow = false, watchCatches = false))
+        val setup = java.io.File("src/main/java/dev/couchtv/ontv/SetupActivity.kt").readText()
+        val giveUp = setup.substring(setup.indexOf("private fun giveUp("))
+        assertTrue(giveUp.substringBefore("\n    }").contains("HomeAsk.keepAliasOn(HomeRole.held(this), watchKeepsHome())"))
+        assertTrue(setup.contains("HomeKeyRules.catchesHomeKey(android.os.Build.MANUFACTURER, FireHome.defaultHome, homeOn = true)"))
     }
 }

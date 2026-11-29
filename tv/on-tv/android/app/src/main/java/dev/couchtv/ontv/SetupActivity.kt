@@ -98,11 +98,15 @@ class SetupActivity : Activity() {
      * Asking cannot work here (HomeAsk.LEFT or NO_QUESTION): the home goes off again unless Android made Couch TV
      * the home after all, this TV is remembered, and step 1 says what to do instead. The person stays here.
      */
+    /** The Home button watch is running and catches the Home key here: it, not Android's default, makes Home open Couch TV. */
+    private fun watchKeepsHome() = WatchService.connected &&
+        HomeKeyRules.catchesHomeKey(android.os.Build.MANUFACTURER, FireHome.defaultHome, homeOn = true)
+
     private fun giveUp(reason: String) {
         askSince = 0L; awaitingRole = false
         main.removeCallbacks(ask); main.removeCallbacks(bringBack)
         Store.putStr(HomeAsk.PENDING_KEY, null)
-        if (!HomeRole.held(this)) { App.setHomeEnabled(this, false); FireHome.poke(); Store.putStr(HomeAsk.BLOCKED_KEY, reason) }
+        if (!HomeAsk.keepAliasOn(HomeRole.held(this), watchKeepsHome())) { App.setHomeEnabled(this, false); FireHome.poke(); Store.putStr(HomeAsk.BLOCKED_KEY, reason) }
         android.util.Log.w("couchtv.homeask", "use as home screen: gave up asking ($reason)")
         refresh()
     }
@@ -424,7 +428,7 @@ class SetupActivity : Activity() {
             when (answer) {
                 HomeAsk.Answer.HOME -> Store.putStr(HomeAsk.BLOCKED_KEY, null)
                 HomeAsk.Answer.NO_QUESTION -> giveUp(HomeAsk.NO_QUESTION)
-                HomeAsk.Answer.DECLINED -> if (!HomeAsk.keepAliasOn(held)) { App.setHomeEnabled(this, false); FireHome.poke(); declined = true }
+                HomeAsk.Answer.DECLINED -> if (!HomeAsk.keepAliasOn(held, watchKeepsHome())) { App.setHomeEnabled(this, false); FireHome.poke(); declined = true }
             }
         }
         refresh()

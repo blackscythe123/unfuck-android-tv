@@ -21,8 +21,13 @@ object HomeAsk {
     fun readyToAsk(aliasListed: Boolean, msSinceOn: Long, inFront: Boolean): Boolean =
         inFront && ((aliasListed && msSinceOn >= SETTLE_MS) || msSinceOn >= MAX_WAIT_MS)
 
-    /** After Android answered (or the person came back from its Home screen): keep the alias on only if couch-tv is now the home. */
-    fun keepAliasOn(heldNow: Boolean): Boolean = heldNow
+    /**
+     * After Android answered (or the person came back from its Home screen): keep the alias on only if couch-tv is now
+     * the home, or the Home button watch catches the Home key on this TV (HomeKeyRules.catchesHomeKey). On a Sony with
+     * Google's Android TV Home (29 Nov 2026) Android never names Couch TV the default home, so the alias went off again
+     * every time the setup screen came back, and Home opened Google's home although the watch was there to catch it.
+     */
+    fun keepAliasOn(heldNow: Boolean, watchCatches: Boolean = false): Boolean = heldNow || watchCatches
 
     /**
      * Whether the setup screen shows the button. On Google TV with the phone only download the Home button
