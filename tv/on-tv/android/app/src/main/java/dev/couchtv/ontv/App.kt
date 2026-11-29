@@ -185,6 +185,7 @@ class BridgeService : Service() {
         try {
             server = Server(this, Store.port).also { it.start(fi.iki.elonen.NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
             Log.i("couchtv", "server on port ${Store.port}")
+            Announce.start(this, Store.port)   // phones find this TV by name on the Wi-Fi (AnnounceRules)
         } catch (e: Exception) { Log.e("couchtv", "server failed to start", e) }
     }
 
