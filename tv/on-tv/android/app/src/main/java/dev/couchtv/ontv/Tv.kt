@@ -96,6 +96,11 @@ object Tv {
     }
 
     // ---------- apps ----------
+    /** The name the TV shows for an app, or null (not installed, or no TV, as in a computer test). */
+    fun label(pkg: String): String? = runCatching {
+        ctx.packageManager.getApplicationInfo(pkg, 0).loadLabel(ctx.packageManager).toString().trim().takeIf { it.isNotEmpty() }
+    }.getOrNull()
+
     fun installed(): Set<String> = try {
         ctx.packageManager.getInstalledApplications(0).map { it.packageName }.toSet()
     } catch (e: Exception) { emptySet() }
@@ -315,7 +320,10 @@ object Tv {
 
     /** Volume keys go through ADB when it is on (so HDMI-CEC soundbars follow), else the audio service. */
     fun volumeKey(code: String) {
-        if (Adb.connected) Adb.quick("input keyevent $code") else volumeLocal(code)
+        if (!Adb.connected) { volumeLocal(code); return }
+        val n = android.view.KeyEvent.keyCodeFromString(code)
+        if (n > 0 && Adb.pumpKey(KeyPumpRules.line(n, false))) return
+        Adb.quick("input keyevent $code")
     }
 
     fun setLevel(level: Int) {

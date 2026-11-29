@@ -126,8 +126,13 @@ object Auth {
             return null
         }
         pin = null
-        lastPairedAt = System.currentTimeMillis()   // wall clock: the setup screen says how long ago (not the lock clock)
         notifyPin()
+        return issue(name)
+    }
+
+    /** A new phone token (after the right code, or Allow on the TV: PhoneAllow). Only its hash is kept. */
+    @Synchronized fun issue(name: String?): String {
+        lastPairedAt = System.currentTimeMillis()   // wall clock: the setup screen says how long ago (not the lock clock)
         val token = hex(32)
         val list = tokens()
         list.put(JSONObject().put("hash", sha(token)).put("name", (name ?: "Phone").take(40)).put("at", System.currentTimeMillis()))

@@ -88,7 +88,8 @@ object Apps {
         if (pkg.isNullOrEmpty()) return null
         if (pkg in HOME_PACKAGES) return mapOf("id" to "home", "name" to "Home", "package" to pkg)
         BY_PACKAGE[pkg]?.let { return mapOf("id" to it.id, "name" to it.name, "package" to pkg) }
-        val name = pkg.substringAfterLast('.').replace('_', ' ').replaceFirstChar { it.uppercase() }
+        // the app's own name (SmartTube, not "Stable" from org.smarttube.stable); the package's last part without a TV
+        val name = Tv.label(pkg) ?: pkg.substringAfterLast('.').replace('_', ' ').replaceFirstChar { it.uppercase() }
         return mapOf("id" to null, "name" to name, "package" to pkg)
     }
 }

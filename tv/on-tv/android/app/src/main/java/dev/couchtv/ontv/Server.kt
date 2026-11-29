@@ -135,6 +135,17 @@ class Server(private val ctx: Context, port: Int) : NanoWSD(port) {
                 App.showPin()
                 return json(200, ok().put("digits", 6).put("expires_in", Auth.pinSecondsLeft()).put("note", "The code is on the TV now."))
             }
+            // "Allow on the TV" (AllowRules): the phone asks, the TV shows Allow / Don't allow, the phone asks how it went
+            "/api/pair/ask" -> {
+                pairLocked(s.remoteIpAddress)?.let { return it }
+                return if (m == Method.POST) {
+                    val ask = PhoneAllow.request(body(s).optString("name").ifEmpty { null }, s.remoteIpAddress)
+                    json(200, ok().put("id", ask.id).put("expires_in", AllowRules.WAIT_MS / 1000).put("note", "Press Allow on the TV."))
+                } else {
+                    val (state, token) = PhoneAllow.collect(s.parameters["id"]?.firstOrNull())
+                    json(200, ok().put("state", state).apply { if (token != null) put("token", token) })
+                }
+            }
             "/api/pair" -> {
                 if (m != Method.POST) throw ApiError(405, "POST only")
                 val b = body(s)
@@ -185,6 +196,27 @@ class Server(private val ctx: Context, port: Int) : NanoWSD(port) {
                 json(200, ok().put("apps", arr))
             }
             "POST /api/launch" -> launch(body(s).optString("app"))
+            "GET /api/tv-apps" -> {
+                val arr = JSONArray()
+                Tv.tvLaunchables().filter { it.activityInfo.packageName != BuildConfig.APPLICATION_ID }
+                    .map { it.activityInfo.packageName to it.loadLabel(ctx.packageManager).toString() }
+                    .distinctBy { it.first }.sortedBy { it.second.lowercase() }
+                    .forEach { (p, n) -> arr.put(JSONObject().put("package", p).put("name", n)) }
+                json(200, ok().put("apps", arr))
+            }
+            "GET /api/running" -> {
+                val names = Tv.tvLaunchables().associate { it.activityInfo.packageName to it.loadLabel(ctx.packageManager).toString() }
+                val list = Tv.runningApps(names) ?: throw ApiError(503, "Seeing what runs needs Couch TV's link to the TV (Settings, Phone remote, Set it up).")
+                val arr = JSONArray()
+                list.forEach { arr.put(JSONObject().put("package", it.pkg).put("name", it.name).put("mb", it.mb)) }
+                json(200, ok().put("apps", arr))
+            }
+            "POST /api/running/close" -> {
+                val pkg = body(s).optString("package")
+                if (!Tv.closeQuietly(pkg)) throw ApiError(403, "That app is part of how the TV works, so it stays.")
+                Now.push()
+                json(200, ok().put("package", pkg))
+            }
             "GET /api/find" -> {
                 val title = q("title")?.trim().orEmpty().ifEmpty { throw ApiError(400, "title is required") }
                 val (best, others) = Finder.find(title, q("type"))
@@ -488,10 +520,10 @@ class Server(private val ctx: Context, port: Int) : NanoWSD(port) {
             val code = mapOf("up" to "KEYCODE_VOLUME_UP", "down" to "KEYCODE_VOLUME_DOWN", "mute" to "KEYCODE_VOLUME_MUTE")[b.optString("action")]
                 ?: throw ApiError(400, "action must be up, down or mute, or send level")
             val steps = if (code.endsWith("MUTE")) 1 else b.optInt("steps", 1).coerceIn(1, 20)
-            repeat(steps) { Tv.volumeKey(code); Thread.sleep(80) }
+            repeat(steps) { i -> Tv.volumeKey(code); if (i < steps - 1) Thread.sleep(80) }
         }
-        Thread.sleep(300)
-        Now.push()
+        // the phone shows the new level at once (Couch Remote 2.0); the TV's own number follows on the live channel
+        Thread { runCatching { Thread.sleep(250); Now.push() } }.start()
         return json(200, ok().put("volume", JSONObject(Tv.volume())))
     }
 
