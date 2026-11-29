@@ -58,6 +58,23 @@ object Tv {
         return code
     }
 
+    /**
+     * The Running apps tile (CloseAppRules.running): the TV's own apps that have something in memory, biggest first.
+     * Null without ADB (the home then says to let Couch TV press keys first).
+     */
+    fun runningApps(launchable: Map<String, String>): List<CloseAppRules.Running>? {
+        if (!Adb.connected && (!(Adb.everAllowed || Adb.paired) || !Adb.ensure())) return null
+        return CloseAppRules.running(Adb.shell("ps -A -o RSS,NAME", 10_000), launchable, ctx.packageName)
+    }
+
+    /** Closes one app from the Running apps list, staying on the home. False when the rules refuse it. */
+    fun closeQuietly(pkg: String): Boolean {
+        val cmd = CloseAppRules.command(pkg, ctx.packageName) ?: return false
+        needAdb("Closing apps")
+        Adb.shell(cmd, 15_000)
+        return true
+    }
+
     /** Close app (POST /api/quit-app): force-stops [requested], or the app on screen, then shows the home. */
     fun closeApp(requested: String?): Pair<String, String> {
         needAdb("Closing apps")

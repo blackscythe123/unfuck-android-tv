@@ -234,6 +234,13 @@ class HomeActivity : Activity() {
             }
             return out.toString()
         }
+        /** The Running apps tile: [{package, name, mb}], biggest first, or "" when Couch TV cannot look (no ADB). */
+        @JavascriptInterface fun runningApps(): String = runCatching {
+            val names = tvApps().associate { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
+            val list = Tv.runningApps(names) ?: return ""
+            JSONArray().also { a -> list.forEach { a.put(JSONObject().put("package", it.pkg).put("name", it.name).put("mb", it.mb)) } }.toString()
+        }.getOrDefault("")
+        @JavascriptInterface fun closeApp(pkg: String): Boolean = runCatching { Tv.closeQuietly(pkg) }.getOrDefault(false)
         @JavascriptInterface fun launch(pkg: String): Boolean {
             val i = Tv.launchIntent(pkg) ?: return false
             main.post { runCatching { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }

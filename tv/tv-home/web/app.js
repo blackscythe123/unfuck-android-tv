@@ -448,6 +448,8 @@
     moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
     picture: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" class="fill"/></svg>',
     more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>',
+    running: '<svg viewBox="0 0 24 24"><rect x="4" y="7" width="12" height="12" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/></svg>',
+    close: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     designer: '<svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17.5V21M9 13l5.5-5.5 2 2L11 15H9z"/></svg>',
     look: '<svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="M2.5 16l5.5-5.5 4.5 4.5 3-3 6 6"/><circle cx="16.5" cy="8.8" r="1.6"/></svg>',
@@ -5066,6 +5068,10 @@
   // Home settings (this page's own) or TV settings (Android's).
   function gearItem() { return { kind: "gear", name: t("settings"), package: SETTINGS_PKG }; }
   function moreItem() { return { kind: "more", name: t("more_apps") }; }
+  // Running apps (29 Nov 2026): Android TV has no recent apps screen, so this tile, next to More apps, lists what is
+  // in memory and closes it. Only in the Couch TV app on the TV, which can look (window.TVOS.runningApps).
+  function runningOn() { return !!(TV && TV.runningApps && TV.closeApp) && !kidsOn(); }
+  function runningItem() { return { kind: "running", name: t("running_apps"), package: "tool:running" }; }
   // Smart home (optional, smarthome.js): its tile sits just before the gear tile, only when
   // config.json has a home_assistant section with rooms or scenes. Otherwise nothing changes.
   function smartOn() { return !!(window.smartHome && window.smartHome.available()); }
@@ -5087,6 +5093,7 @@
     if (smartOn()) list.push(smartItem());
     if (devOn() && expanded) list.push(devItem());
     list.push(gearItem());
+    if (runningOn() && !expanded) list.push(runningItem());
     return list;
   }
 
@@ -5257,7 +5264,7 @@
   function holdApp() {
     var a = gridItems[g];
     if (!a || a.kind === "more") return false;
-    if (a.kind === "gear" || a.kind === "inputs" || a.kind === "smart" || a.kind === "devmode" || a.kind === "screen") { flash(t("stays_put", { name: a.name })); return true; }
+    if (a.kind === "gear" || a.kind === "running" || a.kind === "inputs" || a.kind === "smart" || a.kind === "devmode" || a.kind === "screen") { flash(t("stays_put", { name: a.name })); return true; }
     if (a.kind !== "app") return startMove();
     openAppMenu(a);
     return true;
@@ -5601,6 +5608,7 @@
     else if (it.kind === "inputs") face = toolFace("input");
     else if (it.kind === "more") face = toolFace("more");
     else if (it.kind === "gear") face = toolFace("gear");
+    else if (it.kind === "running") face = '<div class="face tool">' + ICONS.running + "</div>";
     else if (it.kind === "devmode") face = '<div class="face tool">' + ICONS.devmode + "</div>";
     else if (it.kind === "smart") face = '<div class="face tool">' + window.smartHome.icon + "</div>";
     else if (DOCK_BANNERS && it.banner) face = '<div class="face banner"><img src="' + esc(it.banner) + '" alt="" decoding="async" data-err="word" data-name="' + esc(it.name) + '"></div>';
@@ -5653,6 +5661,7 @@
     else if (it.kind === "inputs") face = toolFace("input");
     else if (it.kind === "more") face = toolFace("more");
     else if (it.kind === "gear") face = toolFace("gear");
+    else if (it.kind === "running") face = '<div class="face tool">' + ICONS.running + "</div>";
     else if (it.kind === "devmode") face = '<div class="face tool">' + ICONS.devmode + "</div>";
     else if (it.kind === "smart") face = '<div class="face tool">' + window.smartHome.icon + "</div>";
     else if (it.banner) face = '<div class="face"><img src="' + esc(it.banner) + '" alt="" decoding="async"></div>';
@@ -5982,7 +5991,7 @@
     if (zone === "gear") { if (dy) { gi = Math.max(0, Math.min(gearItems().length - 1, gi + dy)); renderGear(); } return; }
     if (zone === "appmenu") { if (dy) { amI = Math.max(0, Math.min(amItems.length - 1, amI + dy)); renderAppMenu(); } return; }
     if (zone === "shelfmenu") { if (dy) { smI = Math.max(0, Math.min(smItems.length - 1, smI + dy)); renderShelfMenu(); } return; }
-    if (zone === "updask") { if (dy) { ai = Math.max(0, Math.min(1, ai + dy)); renderAsk(); } return; }
+    if (zone === "updask") { if (dy) { ai = Math.max(0, Math.min(askRows().length - 1, ai + dy)); renderAsk(); } return; }
     if (zone === "inputs") { if (dy) { inI = Math.max(0, Math.min(inItems.length - 1, inI + dy)); renderInputMenu(); } return; }
     if (lift) { moveLift(dx, dy); return; }
     if (zone === "ambient") {
@@ -6278,7 +6287,7 @@
     if (zone === "gear") { if (dy) { gi = wrapIndex(gearItems().length, dy); renderGear(); } return; }
     if (zone === "appmenu") { if (dy) { amI = wrapIndex(amItems.length, dy); renderAppMenu(); } return; }
     if (zone === "shelfmenu") { if (dy) { smI = wrapIndex(smItems.length, dy); renderShelfMenu(); } return; }
-    if (zone === "updask") { if (dy) { ai = wrapIndex(2, dy); renderAsk(); } return; }
+    if (zone === "updask") { if (dy) { ai = wrapIndex(askRows().length, dy); renderAsk(); } return; }
     if (zone === "inputs") { if (dy) { inI = wrapIndex(inItems.length, dy); renderInputMenu(); } return; }
     if (zone === "pmenu") { if (dy) { pmi = wrapIndex(PEOPLE.length, dy); renderPop(); } return; }
     if (zone === "menu") { menuI = wrapIndex(SLEEP_CHOICES.length, d); paintFocus(); return; }
@@ -6443,6 +6452,7 @@
     if (zone === "gear") { var gIt = gearItems()[gi]; if (gIt) gIt.act(); return; }
     if (zone === "appmenu") { doAppMenu(); return; }
     if (zone === "shelfmenu") { doShelfMenu(); return; }
+    if (zone === "updask" && askKind === "running") { runningPick(ai); return; }
     if (zone === "updask") { answerAsk(ai === 0); return; }
     if (lift) { dropLift(); return; }
     if (zone === "menu") { setSleep(SLEEP_CHOICES[menuI]); paintFocus(); return; }
@@ -6494,6 +6504,7 @@
     // Back from More apps lands on the More apps tile it was opened from, with the focus showing
     if (a.kind === "more") { dockBack = gridKey(a); expanded = true; renderGrid(); paintFocus(); return; }
     if (a.kind === "gear") { openGear(); return; }
+    if (a.kind === "running") { openRunning(); return; }
     if (a.kind === "inputs") { openInputs(); return; }
     if (a.kind === "smart") { openSmart(); return; }
     if (a.kind === "devmode") { openDevMode(); return; }
@@ -8607,12 +8618,14 @@
     if (askKind === "dock") {
       return [[ICONS.apps, t("dock_ask_yes"), t("dock_ask_yes_sub")], [ICONS.sliders, t("dock_ask_no"), t("dock_ask_no_sub")]];
     }
+    if (askKind === "running") return runningRows();
     return [[ICONS.download, t("upd_ask_yes"), t("upd_ask_yes_sub")], [ICONS.sliders, t("upd_ask_no"), t("upd_ask_no_sub")]];
   }
   function askHead() {
     if (askKind === "dev") return ["dev_ask", "dev_ask_sub"];
     if (askKind === "home") return ["home_ask", "home_ask_sub"];
     if (askKind === "dock") return ["dock_ask", "dock_ask_sub"];
+    if (askKind === "running") return ["running_apps", runningList ? "running_sub" : "running_needs_link"];
     return ["upd_ask", "upd_ask_sub"];
   }
   function renderAsk() {
@@ -8627,12 +8640,51 @@
       }).join("");
     pop.style.left = pop.style.top = "";
     pop.classList.add("on", "ask");
+    var fr = pop.querySelector(".grow.focus");   // a long Running apps list scrolls to the row in focus
+    if (fr && fr.scrollIntoView) fr.scrollIntoView({ block: "nearest" });
     document.documentElement.classList.add("gearing");
+  }
+  // ---- Running apps: one row per app in memory (its size), Close all first; OK closes, Back leaves ----
+  var runningList = null;   // [{package, name, mb}] from the TV, or null when it cannot look
+  function readRunning() {
+    var raw = "";
+    try { raw = TV.runningApps() || ""; } catch (e) {}
+    try { runningList = raw ? JSON.parse(raw) : null; } catch (e) { runningList = null; }
+  }
+  function runningRows() {
+    if (!runningList) return [[ICONS.apps, t("running_needs_link_row"), ""]];
+    if (!runningList.length) return [[ICONS.apps, t("running_none"), ""]];
+    var total = runningList.reduce(function (n, a) { return n + (a.mb || 0); }, 0);
+    return [[ICONS.close, t("running_close_all"), t("running_mb", { mb: total })]].concat(runningList.map(function (a) {
+      var url = iconUrl(a.package);
+      return [url ? '<img src="' + esc(url) + '" alt="">' : ICONS.apps, a.name, t("running_mb", { mb: a.mb })];
+    }));
+  }
+  function openRunning() {
+    readRunning();
+    askKind = "running"; zone = "updask"; ai = 0;
+    clearFocus();
+    renderAsk();
+  }
+  function runningPick(i) {
+    if (!runningList || !runningList.length) { answerAsk(false); return; }
+    var gone = i === 0 ? runningList.slice() : [runningList[i - 1]];
+    var closed = gone.filter(function (a) { try { return TV.closeApp(a.package); } catch (e) { return false; } });
+    if (closed.length === 1) status(t("note_app_quit", { name: closed[0].name }));
+    else if (closed.length > 1) status(t("running_closed_n", { n: closed.length }));
+    readRunning();
+    ai = Math.min(ai, Math.max(0, runningRows().length - 1));
+    renderAsk();
   }
   function answerAsk(yes) {
     $("gear-pop").classList.remove("on", "ask");
     document.documentElement.classList.remove("gearing");
     zone = "grid";
+    if (askKind === "running") {   // Back: the list goes, the focus comes back to the tile
+      startFocus();
+      paintFocus();
+      return;
+    }
     if (askKind === "dock") {
       startFocus();
       paintFocus();
