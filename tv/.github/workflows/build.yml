@@ -81,6 +81,7 @@ jobs:
       - name: On-TV app unit tests
         run: tv-home/android/gradlew -p on-tv/android --no-daemon testDebugUnitTest
 
+          node tests/test_dock_ask.js
       - name: Unit test failures (only when the tests fail)
         if: failure()
         run: |

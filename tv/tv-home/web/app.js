@@ -526,6 +526,8 @@
   var pmi = 0, plift = false;        // the people list: focused row, and whether that row is picked up
   var lift = null;                   // the dock app picked up to move: {pkg}
   var newApps = [];                  // apps installed since this TV first saw its apps, until opened once
+  var dockQueue = [];                // new apps waiting for "Add it to your dock?" (dockAsk)
+  var dockPkg = "";                  // the app the dock question is about while it is up
 
   // Optional clean photo display: after the chosen delay without input, fade out the home rows while
   // leaving the clock, date/weather and rotating scene visible. The first remote input wakes the
@@ -1139,6 +1141,7 @@
     if (lst && Array.isArray(lst.people) && (lst.pending || ALONE)) people = lst.people;
     setPeople(localPeopleOrder(people, OFFLINE));
     newApps = kept("tvhome.apps.new") || [];
+    dockQueue = kept("tvhome.dock.ask") || [];
   }
   function lookSetting() {
     var l = ST.look || kept("tvhome.look") || HOME.look || "night";
@@ -5501,17 +5504,51 @@
     newApps = newApps.concat(fresh.filter(function (p) { return newApps.indexOf(p) < 0; }));
     keep("tvhome.apps.new", newApps);
     if (!NIGHT) return;
+    // Behind More apps for now; with room in the dock the home asks first (dockAsk) instead of moving it by itself.
     materialise();
     var o = data.order;
     fresh.forEach(function (p) {
       var app = data.apps.filter(function (a) { return a.package === p; })[0];
       var i = o.packages.indexOf(p);
-      if (i < 0 || i < o.line || (app && tucked(app))) return;
-      o.packages.splice(i, 1);
-      o.packages.splice(o.line, 0, p);
-      if (o.line < DOCK_APPS) o.line += 1;
+      if (i < 0 || (app && tucked(app))) return;
+      if (i < o.line) { o.packages.splice(i, 1); o.packages.splice(o.line - 1, 0, p); o.line -= 1; }
+      if (dockQueue.indexOf(p) < 0) dockQueue.push(p);
     });
+    keep("tvhome.dock.ask", dockQueue);
     persistOrder();
+    dockAsk();
+  }
+  // "Add <app> to your dock?" for the next new app, only with room in the dock and the home calm on screen.
+  // Yes: it goes at the end of the dock. No, Back, or a full dock: it stays first behind More apps.
+  function dockAsk() {
+    if (!NIGHT || kidsOn() || !dockQueue.length) return;
+    if (zone !== "grid" && zone !== "shelf" && zone !== "people" && zone !== "quick") return;
+    if (updSheetUp()) return;
+    var o = data.order;
+    while (dockQueue.length) {
+      var p = dockQueue[0];
+      var have = o && o.packages.indexOf(p) >= o.line && data.apps.some(function (a) { return a.package === p; });
+      if (have && o.line < DOCK_APPS) break;
+      dockQueue.shift();   // gone, already in the dock, or no room: nothing to ask
+    }
+    keep("tvhome.dock.ask", dockQueue);
+    if (!dockQueue.length) return;
+    dockPkg = dockQueue[0];
+    askKind = "dock"; zone = "updask"; ai = 0;
+    clearFocus();
+    renderAsk();
+  }
+  function dockAnswer(yes) {
+    var p = dockPkg; dockPkg = "";
+    dockQueue = dockQueue.filter(function (x) { return x !== p; });
+    keep("tvhome.dock.ask", dockQueue);
+    var o = data.order;
+    if (yes && o && o.line < DOCK_APPS) {
+      var i = o.packages.indexOf(p);
+      if (i >= o.line) { o.packages.splice(i, 1); o.packages.splice(o.line, 0, p); o.line += 1; persistOrder(); }
+    }
+    render();
+    if (dockQueue.length) setTimeout(dockAsk, 800);
   }
   function opened(pkg) {
     if (!isNew(pkg)) return;
@@ -8567,18 +8604,23 @@
     if (askKind === "home") {
       return [[ICONS.apps, t("home_ask_yes"), t("home_ask_yes_sub")], [ICONS.sliders, t("home_ask_no"), t("home_ask_no_sub")]];
     }
+    if (askKind === "dock") {
+      return [[ICONS.apps, t("dock_ask_yes"), t("dock_ask_yes_sub")], [ICONS.sliders, t("dock_ask_no"), t("dock_ask_no_sub")]];
+    }
     return [[ICONS.download, t("upd_ask_yes"), t("upd_ask_yes_sub")], [ICONS.sliders, t("upd_ask_no"), t("upd_ask_no_sub")]];
   }
   function askHead() {
     if (askKind === "dev") return ["dev_ask", "dev_ask_sub"];
     if (askKind === "home") return ["home_ask", "home_ask_sub"];
+    if (askKind === "dock") return ["dock_ask", "dock_ask_sub"];
     return ["upd_ask", "upd_ask_sub"];
   }
   function renderAsk() {
     var pop = $("gear-pop");
     var head = askHead();
     var items = askRows();
-    pop.innerHTML = '<div class="ask-h"><b>' + esc(t(head[0])) + "</b><small>" + esc(t(head[1])) + "</small></div>" +
+    var hv = askKind === "dock" ? { app: nameOf(dockPkg) } : null;
+    pop.innerHTML = '<div class="ask-h"><b>' + esc(t(head[0], hv)) + "</b><small>" + esc(t(head[1], hv)) + "</small></div>" +
       items.map(function (it, i) {
         return '<div class="grow' + (i === ai ? " focus" : "") + '" role="menuitem"><i>' + it[0] + "</i><span><b>" +
           esc(it[1]) + "</b><small>" + esc(it[2]) + "</small></span></div>";
@@ -8591,6 +8633,12 @@
     $("gear-pop").classList.remove("on", "ask");
     document.documentElement.classList.remove("gearing");
     zone = "grid";
+    if (askKind === "dock") {
+      startFocus();
+      paintFocus();
+      dockAnswer(yes);
+      return;
+    }
     if (askKind === "home") {
       keep("tvhome.home.asked", 1);
       startFocus();
@@ -11696,7 +11744,7 @@
       }
       return api("POST", "/api/who", { who: who });
     }).catch(function () {});
-    hello.then(refresh).then(function () { mark("home-painted-live"); updTell(); updAsk(); homeAsk(); });
+    hello.then(refresh).then(function () { mark("home-painted-live"); updTell(); updAsk(); homeAsk(); dockAsk(); });
     resetIdlePhoto();
   }
 
