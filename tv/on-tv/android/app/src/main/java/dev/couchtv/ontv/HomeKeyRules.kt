@@ -33,6 +33,30 @@ object HomeKeyRules {
     private val SAFE = Regex("[A-Za-z0-9_.$/]+")
     private val PKG = Regex("[A-Za-z0-9_.]+")
 
+    // ------------------------------------------------------------ catching the Home key itself
+
+    /** Google's Android TV Home (plain Android TV, not Google TV). */
+    const val ANDROID_TV_HOME = "com.google.android.tvlauncher"
+
+    /**
+     * Whether the watch catches the Home key and opens Couch TV itself (WatchService.onKeyEvent), so the
+     * TV's own home never comes up first.
+     *  - Hisense Google TV (#202): Home went app, Google home, then Couch TV, a few seconds of Google's home.
+     *  - Google's Android TV Home as the TV's default home (a Sony Bravia, Android TV 9, 29 Nov 2026): its
+     *    HOME filter has priority 2, so Android never makes Couch TV the default home, and after a Home
+     *    press it holds app starts for about 5 s. The watch got Couch TV back only after 3 to 5 s of
+     *    Google's home, and a second Home press in that time left Google's home up.
+     * Only while Use as home screen is on. [defaultHome] is the package the TV's HOME intent resolves to.
+     */
+    fun catchesHomeKey(manufacturer: String?, defaultHome: String?, homeOn: Boolean) =
+        homeOn && (isHisense(manufacturer) || defaultHome == ANDROID_TV_HOME)
+
+    /** Whether the watch asks Android for key events at all: the Home cases above, or Xiaomi's PatchWall switch. */
+    fun filtersKeys(manufacturer: String?, defaultHome: String?, patchWall: Boolean) =
+        patchWall || isHisense(manufacturer) || defaultHome == ANDROID_TV_HOME
+
+    private fun isHisense(manufacturer: String?) = manufacturer.equals("Hisense", ignoreCase = true)
+
     // ------------------------------------------------------------ Android's accessibility list
 
     private fun entries(current: String?) = (current ?: "").split(':').map { it.trim() }.filter { it.isNotEmpty() }

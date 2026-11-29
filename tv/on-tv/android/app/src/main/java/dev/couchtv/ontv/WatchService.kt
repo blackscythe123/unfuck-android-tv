@@ -47,8 +47,10 @@ class WatchService : AccessibilityService() {
      */
     override fun onKeyEvent(e: KeyEvent): Boolean {
         if (!mayAct()) return false
-        // Hisense Google TV (#202): Home from inside an app went app -> Google home -> couch-tv,
-        // a few seconds of the Google home. Catch the key and open couch-tv directly (one open, on release).
+        // Hisense Google TV (#202) and Google's Android TV Home as the default home (a Sony Bravia): Home went
+        // app -> the TV's own home -> couch-tv, seconds of the TV's home. Catch the key and open couch-tv
+        // directly (one open, on release). HomeKeyRules.catchesHomeKey has the rule and its test.
+        if (e.keyCode == KeyEvent.KEYCODE_HOME) android.util.Log.i("couchtv.watch", "Home key ${e.action}, caught=${catchesHome()}")
         if (e.keyCode == KeyEvent.KEYCODE_HOME && catchesHome()) {
             if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) App.openHome()
             return true
@@ -58,12 +60,14 @@ class WatchService : AccessibilityService() {
         return true
     }
 
-    private fun catchesHome() = isHisense && App.homeEnabled(App.instance)
+    private fun catchesHome() =
+        HomeKeyRules.catchesHomeKey(android.os.Build.MANUFACTURER, FireHome.defaultHome, App.homeEnabled(App.instance))
 
     private fun applyKeyFilter() {
         val info = serviceInfo ?: return
-        val want = FireHome.replacePatchWall || isHisense
+        val want = HomeKeyRules.filtersKeys(android.os.Build.MANUFACTURER, FireHome.defaultHome, FireHome.replacePatchWall)
         val has = info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS != 0
+        android.util.Log.i("couchtv.watch", "key filter: want=$want has=$has default home=${FireHome.defaultHome}")
         if (want == has) return
         info.flags = if (want) info.flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
             else info.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS.inv()
@@ -72,7 +76,6 @@ class WatchService : AccessibilityService() {
 
     companion object {
         @Volatile var connected = false
-        private val isHisense = android.os.Build.MANUFACTURER.equals("Hisense", ignoreCase = true)
         @Volatile private var instance: WatchService? = null
         /** After "patchwall_replace" changes: start or stop filtering keys straight away. */
         /** Undo Couch TV (Settings): the running watch switches itself off in Android's own list. False when it is not running. */

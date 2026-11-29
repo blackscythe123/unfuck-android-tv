@@ -314,4 +314,35 @@ class HomeKeyRulesTest {
         assertTrue(SetupWords.homeNote(true, false, true, watchApk = false).contains("press Make Home open Couch TV"))
         assertTrue(SetupWords.homeNote(true, true, false, watchApk = false, googleHome = true).contains("press Make Home open Couch TV"))
     }
+
+    // Sony Bravia, Android TV 9, Google's Android TV Home (29 Nov 2026): that home's HOME filter has
+    // priority 2, so Android never lets Couch TV be the default home, and after a Home press it blocks
+    // app starts for about 5 s. The watch then put Couch TV back only after 3 to 5 s of Google's home,
+    // and a second Home press inside that time left Google's home up. Catching the key fixes both.
+    @Test fun androidTvHomeLetsTheWatchCatchTheHomeKey() {
+        val tvlauncher = "com.google.android.tvlauncher"
+        assertTrue(HomeKeyRules.catchesHomeKey("Sony", tvlauncher, homeOn = true))
+        assertTrue(HomeKeyRules.filtersKeys("Sony", tvlauncher, patchWall = false))
+        // only while Use as home screen is on: otherwise Home stays the TV's own
+        assertFalse(HomeKeyRules.catchesHomeKey("Sony", tvlauncher, homeOn = false))
+    }
+
+    @Test fun hisenseStillCatchesTheHomeKey() {
+        val gtv = "com.google.android.apps.tv.launcherx"
+        assertTrue(HomeKeyRules.catchesHomeKey("Hisense", gtv, homeOn = true))
+        assertTrue(HomeKeyRules.catchesHomeKey("hisense", null, homeOn = true))
+        assertTrue(HomeKeyRules.filtersKeys("Hisense", gtv, patchWall = false))
+        assertFalse(HomeKeyRules.catchesHomeKey("Hisense", gtv, homeOn = false))
+    }
+
+    @Test fun otherTvsLeaveTheHomeKeyAlone() {
+        // Couch TV already the default home, a maker's own home, or Google TV on another brand: no key filter
+        assertFalse(HomeKeyRules.catchesHomeKey("TCL", "dev.couchtv.ontv", homeOn = true))
+        assertFalse(HomeKeyRules.catchesHomeKey("Philips", "com.tpv.launcher", homeOn = true))
+        assertFalse(HomeKeyRules.catchesHomeKey("Google", "com.google.android.apps.tv.launcherx", homeOn = true))
+        assertFalse(HomeKeyRules.catchesHomeKey(null, null, homeOn = true))
+        assertFalse(HomeKeyRules.filtersKeys("TCL", "dev.couchtv.ontv", patchWall = false))
+        // Xiaomi's PatchWall switch still filters keys, for its own button
+        assertTrue(HomeKeyRules.filtersKeys("Xiaomi", "com.mitv.tvhome.atv", patchWall = true))
+    }
 }

@@ -81,8 +81,16 @@ object FireHome {
      * while the person has switched the Home watch on in Accessibility (or a computer did).
      */
     @Volatile private var homeClasses: Set<String> = emptySet()
+    /** The package the TV's HOME intent resolves to (HomeKeyRules.catchesHomeKey), read with [homeClasses]. */
+    @Volatile var defaultHome: String? = null
+        private set
     fun readHomes() {
         val c = App.instance
+        defaultHome = runCatching {
+            c.packageManager.resolveActivity(
+                android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME),
+                android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        }.getOrNull()
         homeClasses = runCatching {
             c.packageManager.queryIntentActivities(
                 android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)
