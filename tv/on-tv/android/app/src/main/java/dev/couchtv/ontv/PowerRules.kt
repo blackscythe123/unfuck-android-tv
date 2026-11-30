@@ -9,4 +9,10 @@ package dev.couchtv.ontv
 object PowerRules {
     /** True: wake the TV and stop there. Turning it off or to sleep never wakes it. */
     fun wakesInstead(code: String, tvOn: Boolean): Boolean = !tvOn && code != "KEYCODE_SLEEP"
+
+    /**
+     * Turning off: KEYCODE_SLEEP, then KEYCODE_POWER only if the TV is still on after this long. It was 1.5 s, and a
+     * Sony still going to sleep took the POWER as "on" and came straight back (30 Nov 2026).
+     */
+    const val OFF_FALLBACK_AFTER_MS = 4_000L
 }

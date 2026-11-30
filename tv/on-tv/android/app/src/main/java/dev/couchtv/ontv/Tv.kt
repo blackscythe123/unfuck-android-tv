@@ -348,7 +348,9 @@ object Tv {
     fun powerOff() {
         needAdb("Turning the TV off")
         Adb.quick("input keyevent KEYCODE_SLEEP")
-        Thread.sleep(1500)
+        // POWER only if it is still on after a while: sooner, a TV still going to sleep took it as "on" (PowerRules)
+        val until = System.currentTimeMillis() + PowerRules.OFF_FALLBACK_AFTER_MS
+        while (power.isInteractive && System.currentTimeMillis() < until) Thread.sleep(250)
         if (power.isInteractive) Adb.quick("input keyevent KEYCODE_POWER")
     }
 

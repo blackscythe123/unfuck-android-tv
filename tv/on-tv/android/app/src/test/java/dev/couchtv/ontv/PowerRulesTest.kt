@@ -17,4 +17,12 @@ class PowerRulesTest {
         val body = tv.substringAfter("fun key(name: String, hold: Boolean = false): String {")
         assertTrue(body.substringBefore("needAdb(").contains("PowerRules.wakesInstead(code, isOn)"))
     }
+
+    @Test fun turningOffWaitsBeforeTheBackupPowerPress() {
+        assertTrue(PowerRules.OFF_FALLBACK_AFTER_MS >= 3_000)
+        val tv = java.io.File("src/main/java/dev/couchtv/ontv/Tv.kt").readText()
+        val off = tv.substringAfter("fun powerOff() {").substringBefore("fun powerOn()")
+        assertTrue(off.contains("PowerRules.OFF_FALLBACK_AFTER_MS"))
+        assertTrue(!off.contains("Thread.sleep(1500)"))
+    }
 }
