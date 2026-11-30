@@ -127,6 +127,7 @@ class Server(private val ctx: Context, port: Int) : NanoWSD(port) {
                 val o = JSONObject().put("ok", true).put("mode", "on-tv").put("version", BuildConfig.VERSION_NAME).put("auth", if (a) "ok" else "required")
                     .put("phone_page", true)   // this TV serves the phone's Home settings page (/setup)
                     .put("name", Announce.name(ctx))   // the name a phone app lists it by (AnnounceRules)
+                    .put("id", Announce.id())   // the same TV at a new address (AnnounceRules.newId)
                 if (a) o.put("tv_connected", true).put("adb", Adb.connected)
                 return json(200, o)
             }

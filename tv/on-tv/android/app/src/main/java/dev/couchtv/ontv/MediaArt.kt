@@ -77,6 +77,13 @@ object MediaArt {
 
     fun jpeg(): ByteArray? = cacheJpeg
 
+    /** Whether [pkg] has a media session now, or null when Couch TV cannot read the sessions yet (MediaKeyRules). */
+    fun hasSession(ctx: Context, pkg: String): Boolean? {
+        if (!access(ctx)) return null
+        val msm = ctx.getSystemService(MediaSessionManager::class.java) ?: return null
+        return runCatching { msm.getActiveSessions(ComponentName(ctx, MediaListener::class.java)).any { it.packageName == pkg } }.getOrNull()
+    }
+
     // ---- a title for a video whose app gives none (YouTube's oEmbed answer), one video at a time
     @Volatile private var titleFor: Pair<String, String>? = null     // (pkg|id, title)
     @Volatile private var titleLoading: String? = null

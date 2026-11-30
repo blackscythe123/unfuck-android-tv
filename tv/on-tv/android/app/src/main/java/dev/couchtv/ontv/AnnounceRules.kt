@@ -20,5 +20,15 @@ object AnnounceRules {
         return out.trimEnd()
     }
 
+    /**
+     * This TV's own id for phones: random, made once and kept, so a phone knows the same TV at a new address (a
+     * router hands out another one after a restart, 30 Nov 2026, and the phone listed the TV twice). It says
+     * nothing about the TV or its owner.
+     */
+    fun newId(random: java.util.Random = java.security.SecureRandom()): String =
+        (1..16).joinToString("") { Integer.toHexString(random.nextInt(16)) }
+
+    fun isId(s: String?): Boolean = s != null && Regex("^[0-9a-f]{16}$").matches(s)
+
     private fun clean(s: String?): String = (s ?: "").replace(Regex("[\\p{Cntrl}.]"), " ").replace(Regex("\\s+"), " ").trim()
 }

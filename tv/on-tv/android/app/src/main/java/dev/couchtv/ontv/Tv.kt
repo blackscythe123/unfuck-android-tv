@@ -46,7 +46,11 @@ object Tv {
         if (!Adb.connected && code in VOLUME_CODES) { volumeLocal(code); return code }
         // media keys always go Android's own way to the session that is playing (no ADB needed, and
         // the ADB key shell was seen holding a key back until the next one on an Android 14 emulator)
-        if (code in MEDIA_CODES) { mediaLocal(code); return code }
+        // ... unless the app in front has no media session (MediaKeyRules): then on the screen, like the TV remote
+        if (code in MEDIA_CODES) {
+            val front = Now.frontApp
+            if (MediaKeyRules.viaSession(front, front?.let { MediaArt.hasSession(ctx, it) }, Adb.connected)) { mediaLocal(code); return code }
+        }
         // Home from the phone on a TV whose Home key the watch catches: straight to Couch TV, as the remote's Home does
         if (code == "KEYCODE_HOME" && !hold && HomeKeyRules.catchesHomeKey(Build.MANUFACTURER, FireHome.defaultHome, App.homeEnabled(ctx))) {
             App.openHome(); return code

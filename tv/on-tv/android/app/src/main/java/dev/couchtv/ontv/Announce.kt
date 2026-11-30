@@ -19,6 +19,10 @@ object Announce {
         return AnnounceRules.serviceName(Store.tvName(), device, android.os.Build.MODEL)
     }
 
+    /** This TV's own id (AnnounceRules.newId), made the first time and kept. */
+    fun id(): String = Store.str("tv_id")?.takeIf { AnnounceRules.isId(it) }
+        ?: AnnounceRules.newId().also { Store.putStr("tv_id", it) }
+
     fun start(c: Context, port: Int) {
         if (listener != null) return
         val nsd = runCatching { c.getSystemService(Context.NSD_SERVICE) as NsdManager }.getOrNull() ?: return
@@ -27,6 +31,7 @@ object Announce {
             serviceType = AnnounceRules.SERVICE_TYPE
             setPort(port)
             setAttribute("v", BuildConfig.VERSION_NAME)
+            setAttribute("id", id())   // the same TV at a new address (AnnounceRules.newId)
         }
         val l = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(si: NsdServiceInfo) { Log.i("couchtv.announce", "announced as ${si.serviceName}") }

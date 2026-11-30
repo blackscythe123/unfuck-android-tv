@@ -27,6 +27,8 @@ object Now {
     @Volatile private var pausedPkg: String? = null
     @Volatile private var snoozedUntil: Long = 0L
     @Volatile private var front: String? = null
+    /** The app in front, as last read (MediaKeyRules). */
+    val frontApp: String? get() = front
     @Volatile private var media: JSONObject? = null
     @Volatile private var lastSig = ""
     // Keep watching from what the apps say is playing (see remember())
