@@ -47,15 +47,24 @@ object Tv {
         // media keys always go Android's own way to the session that is playing (no ADB needed, and
         // the ADB key shell was seen holding a key back until the next one on an Android 14 emulator)
         // ... unless the app in front has no media session (MediaKeyRules): then on the screen, like the TV remote
+        var onScreen = false
         if (code in MEDIA_CODES) {
             val front = Now.frontApp
             if (MediaKeyRules.viaSession(front, front?.let { MediaArt.hasSession(ctx, it) }, Adb.connected)) { mediaLocal(code); return code }
+            onScreen = true
         }
         // Home from the phone on a TV whose Home key the watch catches: straight to Couch TV, as the remote's Home does
         if (code == "KEYCODE_HOME" && !hold && HomeKeyRules.catchesHomeKey(Build.MANUFACTURER, FireHome.defaultHome, App.homeEnabled(ctx))) {
             App.openHome(); return code
         }
         needAdb("Pressing keys")
+        // an app whose controls must be up first: OK brings them up, then the key (MediaKeyRules.needsWake)
+        if (onScreen && MediaKeyRules.needsWake(System.currentTimeMillis(), KeySeen.lastAt, KeySeen.lastWasPlayPause)) {
+            val ok = android.view.KeyEvent.KEYCODE_DPAD_CENTER
+            if (!Adb.pumpKey(KeyPumpRules.line(ok, false))) Adb.quick("input keyevent KEYCODE_DPAD_CENTER")
+            Thread.sleep(MediaKeyRules.WAKE_GAP_MS)
+        }
+        KeySeen.phone(code)
         val n = android.view.KeyEvent.keyCodeFromString(code)
         if (n > 0 && Adb.pumpKey(KeyPumpRules.line(n, hold))) return code
         Adb.quick(if (hold) "input keyevent --longpress $code" else "input keyevent $code")

@@ -47,6 +47,7 @@ class WatchService : AccessibilityService() {
      */
     override fun onKeyEvent(e: KeyEvent): Boolean {
         if (!mayAct()) return false
+        if (e.action == KeyEvent.ACTION_UP) KeySeen.remote()   // only when, for MediaKeyRules.needsWake
         // Hisense Google TV (#202) and Google's Android TV Home as the default home (a Sony Bravia): Home went
         // app -> the TV's own home -> couch-tv, seconds of the TV's home. Catch the key and open couch-tv
         // directly (one open, on release). HomeKeyRules.catchesHomeKey has the rule and its test.
