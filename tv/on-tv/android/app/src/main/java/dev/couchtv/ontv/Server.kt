@@ -786,16 +786,22 @@ class Server(private val ctx: Context, port: Int) : NanoWSD(port) {
 
     // ---------------------------------------------------------------- WebSocket (/api/ws)
 
+    private val pings: android.os.Handler by lazy { android.os.HandlerThread("couchtv-ws-ping").apply { start() }.let { android.os.Handler(it.looper) } }
+    private val PING_PAYLOAD = ByteArray(0)
+
     /**
      * Low-latency channel. Sends {"event":"now", ...} on every change. Takes
      * {"key":"up"}, {"key":"ok","hold":true}, {"volume":"up"} or {"text":"bluey"}; answers {"ok":true} or an error.
      */
     private inner class Socket(h: IHTTPSession) : WebSocket(h) {
         private val fn: (String) -> Unit = { runCatching { send(JSONObject(it).put("event", "now").toString()) } }
-        override fun onOpen() { Now.listen(fn); runCatching { send(Now.payload().put("event", "now").toString()) } }
-        override fun onClose(code: NanoWSD.WebSocketFrame.CloseCode?, reason: String?, initiatedByRemote: Boolean) { Now.unlisten(fn) }
+        // a ping every 2 s keeps a quiet phone's channel open past the 5 s read timeout (LiveLinkRules)
+        private val pinger = Runnable { pingLoop() }
+        private fun pingLoop() { if (runCatching { ping(PING_PAYLOAD) }.isSuccess && isOpen) pings.postDelayed(pinger, LiveLinkRules.PING_MS) }
+        override fun onOpen() { Now.listen(fn); runCatching { send(Now.payload().put("event", "now").toString()) }; pings.postDelayed(pinger, LiveLinkRules.PING_MS) }
+        override fun onClose(code: NanoWSD.WebSocketFrame.CloseCode?, reason: String?, initiatedByRemote: Boolean) { Now.unlisten(fn); pings.removeCallbacks(pinger) }
         override fun onPong(pong: NanoWSD.WebSocketFrame?) {}
-        override fun onException(e: IOException?) { Now.unlisten(fn) }
+        override fun onException(e: IOException?) { Now.unlisten(fn); pings.removeCallbacks(pinger) }
         override fun onMessage(frame: NanoWSD.WebSocketFrame) {
             val reply = try {
                 val m = JSONObject(frame.textPayload)
