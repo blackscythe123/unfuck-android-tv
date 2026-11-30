@@ -60,6 +60,13 @@ object RemoteRules {
     fun transportKey(forward: Boolean, held: Boolean): String =
         if (held) (if (forward) "fast_forward" else "rewind") else (if (forward) "next" else "previous")
 
+    /**
+     * The skip, ±10 s, play/pause and subtitles row under the open show card: whenever an app is on the TV, not only
+     * when it says what is playing. An app with no media session (NetMirror, 30 Nov 2026) never says, and the TV now
+     * presses those keys on its screen (MediaKeyRules on the TV), so the buttons work there too.
+     */
+    fun showTransport(expanded: Boolean, saysWhatPlays: Boolean, onHome: Boolean) = expanded && (saysWhatPlays || !onHome)
+
     // ------------------------------------------------------------ the picture of what is playing
     /**
      * What the show card and the backdrop show: the show's poster (a web address), else the player's own picture

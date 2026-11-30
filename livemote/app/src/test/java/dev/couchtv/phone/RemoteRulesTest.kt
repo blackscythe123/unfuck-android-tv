@@ -1,6 +1,8 @@
 package dev.couchtv.phone
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -68,5 +70,14 @@ class RemoteRulesTest {
         assertEquals(RemoteRules.Art("http://192.168.0.20:5400/api/appicon/org.smarttube.stable", true, true),
             RemoteRules.art(tv, "null", "null", "org.smarttube.stable"))
         assertEquals(null, RemoteRules.art(tv, null, "https://elsewhere/x.jpg", null))
+    }
+
+    @Test fun theVideoButtonsShowForAnAppThatDoesNotSayWhatPlays() {
+        assertTrue(RemoteRules.showTransport(expanded = true, saysWhatPlays = false, onHome = false))   // NetMirror
+        assertTrue(RemoteRules.showTransport(true, true, false))
+        assertFalse(RemoteRules.showTransport(true, false, true))    // the home: nothing to skip
+        assertFalse(RemoteRules.showTransport(false, true, false))   // card closed
+        val src = java.io.File("src/main/java/dev/couchtv/phone/MainActivity.kt").readText()
+        assertTrue(src.contains("RemoteRules.showTransport(expanded, p != null, home)"))
     }
 }

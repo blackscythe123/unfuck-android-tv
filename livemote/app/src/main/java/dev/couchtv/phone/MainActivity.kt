@@ -473,7 +473,7 @@ class MainActivity : Activity(), TvLink.Listener {
             pos != null -> "${RemoteRules.clock(pos)} in  ·  ${if (playing) "Playing" else "Paused"}"
             else -> if (playing) "Playing" else "Paused"
         }
-        transport?.visibility = if (expanded && p != null) View.VISIBLE else View.GONE
+        transport?.visibility = if (RemoteRules.showTransport(expanded, p != null, home)) View.VISIBLE else View.GONE
         // the show's poster; without one (YouTube in SmartTube), the app's own icon, as the web remote does
         // the poster, else the video's own picture from the TV, else the app's icon (RemoteRules.art); the
         // backdrop blurs a picture, so its colours follow what is playing, and glows in an icon's colour
