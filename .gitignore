@@ -1,0 +1,17 @@
+# build output and tools
+build/
+.gradle/
+local.properties
+*.apk
+dist/
+.venv/
+node_modules/
+remote/dist/
+# couch-tv private settings (never commit)
+config.json
+.env
+bridge/data/
+# editors and test scratch
+.playwright-mcp/
+.idea/
+*.iml
