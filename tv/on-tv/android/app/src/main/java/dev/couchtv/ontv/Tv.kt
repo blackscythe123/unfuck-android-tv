@@ -42,6 +42,8 @@ object Tv {
     // ---------- keys and text ----------
     fun key(name: String, hold: Boolean = false): String {
         val code = Keys.resolve(name) ?: throw ApiError(400, "unknown key: $name")
+        // the TV asleep (its own timer): the press wakes it, and only wakes it (PowerRules)
+        if (PowerRules.wakesInstead(code, isOn)) { if (!powerOn()) throw ApiError(503, "The TV is asleep and could not be woken. Use its own remote."); return code }
         if (!Adb.connected && code == "KEYCODE_HOME" && startHome()) return code
         if (!Adb.connected && code in VOLUME_CODES) { volumeLocal(code); return code }
         // media keys always go Android's own way to the session that is playing (no ADB needed, and

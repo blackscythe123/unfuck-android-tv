@@ -301,7 +301,7 @@ class MainActivity : Activity(), TvLink.Listener {
         bar.addView(gap(8))
         bar.addView(Ui.roundIcon(this, Icon.MORE, 46, 22) { openMenu() })
         bar.addView(gap(8))
-        bar.addView(Ui.roundIcon(this, Icon.POWER, 46, 21) { toast("Hold to turn the TV off") }.apply {
+        bar.addView(Ui.roundIcon(this, Icon.POWER, 46, 21) { powerTap() }.apply {
             setOnLongClickListener { Ui.tick(it); link?.call("POST", "/api/power", JSONObject().put("state", "off")) { toast("Turning the TV off") }; true }
         })
         return bar
@@ -411,6 +411,14 @@ class MainActivity : Activity(), TvLink.Listener {
         link?.call("POST", "/api/quit-app", JSONObject().apply { if (pkg != null) put("package", pkg) }) { j ->
             j?.optString("note")?.takeIf { it.isNotEmpty() }?.let { toast(it) }
         }
+    }
+
+    /** Tap on power: on when the TV is off (RemoteRules.powerTap), else the hint that holding turns it off. */
+    private fun powerTap() {
+        val state = RemoteRules.powerTap(now?.optString("power"))
+        if (state == null) { toast("Hold to turn the TV off"); return }
+        toast("Turning the TV on")
+        link?.call("POST", "/api/power", JSONObject().put("state", state)) { j -> if (j != null) link?.call("GET", "/api/now") { n -> if (n != null) onNow(n) } }
     }
 
     private var lastOffline = 0L
@@ -599,7 +607,7 @@ class MainActivity : Activity(), TvLink.Listener {
         s.addView(tiles(
             Triple(Icon.SCENE, "Next scene") { link?.call("POST", "/api/say/scene", JSONObject().put("pick", "next")) },
             Triple(Icon.HOME, "Home settings") { closeOverlay(); webSheet("setup") },
-            Triple(Icon.POWER, "Turn off (hold)") { toast("Hold to turn the TV off") },
+            Triple(Icon.POWER, "Turn off (hold)") { closeOverlay(); powerTap() },
         ).also { row ->
             (row as LinearLayout).getChildAt(2).setOnLongClickListener { Ui.tick(it); closeOverlay(); link?.call("POST", "/api/power", JSONObject().put("state", "off")) { toast("Turning the TV off") }; true }
         })

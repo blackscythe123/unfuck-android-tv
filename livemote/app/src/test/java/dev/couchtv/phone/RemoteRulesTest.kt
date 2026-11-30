@@ -80,4 +80,12 @@ class RemoteRulesTest {
         val src = java.io.File("src/main/java/dev/couchtv/phone/MainActivity.kt").readText()
         assertTrue(src.contains("RemoteRules.showTransport(expanded, p != null, home)"))
     }
+
+    @Test fun aTapOnPowerTurnsASleepingTvOn() {
+        assertEquals("on", RemoteRules.powerTap("off"))
+        assertNull(RemoteRules.powerTap("on"))     // on: holding turns it off
+        assertNull(RemoteRules.powerTap(null))
+        val src = java.io.File("src/main/java/dev/couchtv/phone/MainActivity.kt").readText()
+        assertTrue(src.contains("Ui.roundIcon(this, Icon.POWER, 46, 21) { powerTap() }"))
+    }
 }

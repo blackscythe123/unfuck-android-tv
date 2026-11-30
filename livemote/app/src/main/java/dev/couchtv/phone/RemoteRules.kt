@@ -67,6 +67,12 @@ object RemoteRules {
      */
     fun showTransport(expanded: Boolean, saysWhatPlays: Boolean, onHome: Boolean) = expanded && (saysWhatPlays || !onHome)
 
+    /**
+     * A tap on the power button: turn the TV on when it is off (its own timer put it to sleep, 30 Nov 2026, and the
+     * button could only turn it off), else null (hold turns it off).
+     */
+    fun powerTap(power: String?): String? = if (power == "off") "on" else null
+
     // ------------------------------------------------------------ the picture of what is playing
     /**
      * What the show card and the backdrop show: the show's poster (a web address), else the player's own picture
