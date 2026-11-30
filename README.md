@@ -79,6 +79,10 @@ Both are signed with a development key, so Android asks to allow installing them
   video's thumbnail in SmartTube), and Livemote's background takes its colours from it. A YouTube app that gives only
   the video's id gets YouTube's own thumbnail and title. An app that gives neither shows its icon.
 
+- **Apps that don't tell Android what is playing** (NetMirror and other web players): Livemote shows the app and the
+  video buttons, and presses them on the TV's screen. Some of these players only listen while their own controls
+  are showing: tap the middle of the pad first to bring them up.
+
 ## Build
 
 Needs JDK 21 and the Android SDK (platform 34).
