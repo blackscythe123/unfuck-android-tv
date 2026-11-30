@@ -32,7 +32,31 @@ object FindRules {
         return name?.takeIf { it.isNotEmpty() } ?: fallback
     }
 
-    data class Tv(val name: String, val url: String)
+    /** The TV's own id from its /api/health answer (Couch TV with AnnounceRules.newId), or null. */
+    fun idFromHealth(body: String?): String? {
+        if (body == null) return null
+        return Regex("\"id\"\\s*:\\s*\"([0-9a-f]{16})\"").find(body)?.groupValues?.get(1)
+    }
+
+    data class Tv(val name: String, val url: String, val id: String? = null)
+
+    /** A TV this phone remembers (TvStore). */
+    data class Saved(val url: String, val name: String, val id: String?)
+
+    /**
+     * The other remembered addresses of the TV [found] at its address now, oldest first: the same id, or, for a
+     * TV remembered before TVs had ids, the same name once the search is over ([searchDone]) and only when that
+     * address never answered as a TV. The list then shows the TV once, still paired (30 Nov 2026: the router gave
+     * the TV a new address, then the phone the TV's old one, and the TV was listed twice and kept reconnecting).
+     * If the name guess is ever wrong, that TV refuses the old key and the phone pairs again.
+     */
+    fun sameTv(found: Tv, saved: List<Saved>, answered: Set<String>, searchDone: Boolean): List<String> =
+        saved.filter { s ->
+            s.url != found.url && (
+                (found.id != null && s.id == found.id) ||
+                (searchDone && s.id == null && s.name == found.name && s.url !in answered &&
+                    saved.none { it.url != s.url && it.url != found.url && it.id == null && it.name == found.name && it.url in answered }))
+        }.map { it.url }
 
     /** One entry per address, the announced name winning over a scanned one; sorted by name. */
     fun merge(found: List<Tv>): List<Tv> {

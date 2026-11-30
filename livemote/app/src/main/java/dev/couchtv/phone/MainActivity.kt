@@ -160,8 +160,23 @@ class MainActivity : Activity(), TvLink.Listener {
         store.all().sortedByDescending { it.url == store.last }.forEach { add(it.url, it.name, false) }
         finder?.stop()
         finder = TvFinder(this).also { f ->
-            f.start(onFound = { t -> add(t.url, t.name, true); if (store.get(t.url) != null && store.get(t.url)?.name != t.name) store.save(t.url, t.name) },
-                onDone = { searching.visibility = View.GONE; if (rows.isEmpty()) col.addView(Ui.text(this, "No TV found. Check the TV is on and this phone is on the same Wi-Fi.", 14f, Ui.INK2).apply { setPadding(0, dp(12), 0, 0) }, 3) })
+            val answered = HashSet<String>()
+            val live = ArrayList<FindRules.Tv>()
+            // the same TV saved at an old address: one row, still paired (FindRules.sameTv)
+            fun oneRowPerTv(t: FindRules.Tv, done: Boolean) {
+                val old = FindRules.sameTv(t, store.all().map { FindRules.Saved(it.url, it.name, it.id) }, answered, done)
+                if (old.isEmpty()) return
+                store.merge(old, t.url, t.name, t.id)
+                old.forEach { u -> rows.remove(u)?.let { list.removeView(it) } }
+            }
+            f.start(onFound = { t ->
+                    answered += t.url
+                    live += t
+                    oneRowPerTv(t, false)
+                    val k = store.get(t.url)
+                    if (k != null && (k.name != t.name || (t.id != null && k.id != t.id))) store.save(t.url, t.name, k.token, t.id ?: k.id)
+                },
+                onDone = { live.forEach { oneRowPerTv(it, true) }; searching.visibility = View.GONE; if (rows.isEmpty()) col.addView(Ui.text(this, "No TV found. Check the TV is on and this phone is on the same Wi-Fi.", 14f, Ui.INK2).apply { setPadding(0, dp(12), 0, 0) }, 3) })
         }
     }
 

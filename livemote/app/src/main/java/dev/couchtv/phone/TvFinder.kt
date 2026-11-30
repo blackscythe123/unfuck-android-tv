@@ -51,7 +51,7 @@ class TvFinder(private val c: Context) {
         con.connectTimeout = 700; con.readTimeout = 1500
         val body = con.inputStream.bufferedReader().use { it.readText().take(4000) }
         con.disconnect()
-        FindRules.nameFromHealth(body, "TV at $host")?.let { FindRules.Tv(it, url) }
+        FindRules.nameFromHealth(body, "TV at $host")?.let { FindRules.Tv(it, url, FindRules.idFromHealth(body)) }
     } catch (e: Exception) { null }
 
     private fun announced(found: (FindRules.Tv) -> Unit) {
@@ -71,7 +71,8 @@ class TvFinder(private val c: Context) {
                         override fun onServiceResolved(s: NsdServiceInfo) {
                             val host = s.host?.hostAddress ?: return
                             val url = TvAddress.parse("$host:${s.port}") ?: return
-                            found(FindRules.Tv(s.serviceName, url))
+                            val id = runCatching { s.attributes["id"]?.toString(Charsets.UTF_8) }.getOrNull()
+                            found(FindRules.Tv(s.serviceName, url, id))
                         }
                     })
                 }
